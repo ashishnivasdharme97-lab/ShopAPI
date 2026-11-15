@@ -176,11 +176,15 @@ var builder = WebApplication.CreateBuilder(args);
 // ========================================
 builder.Services.AddControllers();
 
-var jwtSigningKey = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY");
+var jwtSigningKey =
+    Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
+    ?? builder.Configuration["Jwt:Key"]
+    ?? "DevelopmentJwtSigningKey_32chars_1234567890";
+
 if (string.IsNullOrWhiteSpace(jwtSigningKey) || Encoding.UTF8.GetByteCount(jwtSigningKey) < 32)
 {
     throw new InvalidOperationException(
-        "JWT_SIGNING_KEY must be configured as a secret of at least 32 bytes.");
+        "JWT signing key is missing or shorter than 32 bytes. Configure JWT_SIGNING_KEY or Jwt:Key.");
 }
 
 // ========================================

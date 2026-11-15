@@ -25,6 +25,7 @@ public DbSet<SaleItem> SaleItems { get; set; }
 
         public DbSet<ProductRequest> ProductRequests { get; set; }
         public DbSet<Pending> Pendings { get; set; }
+        public DbSet<Udhari> Udharis { get; set; }
         public DbSet<DeviceToken> DeviceTokens { get; set; }
         public DbSet<NotificationOutboxMessage> NotificationOutboxMessages { get; set; }
         public DbSet<FestivalSchedule> FestivalSchedules { get; set; }
@@ -91,6 +92,35 @@ public DbSet<SaleItem> SaleItems { get; set; }
             modelBuilder.Entity<FestivalSchedule>()
                 .HasIndex(festival => new { festival.Name, festival.FestivalDate })
                 .IsUnique();
+
+            modelBuilder.Entity<Sale>()
+                .HasIndex(sale => sale.IdempotencyKey)
+                .IsUnique();
+
+            modelBuilder.Entity<Sale>()
+                .HasOne(sale => sale.User)
+                .WithMany()
+                .HasForeignKey(sale => sale.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Udhari>()
+                .HasIndex(udhari => udhari.SaleId)
+                .IsUnique();
+
+            modelBuilder.Entity<Udhari>()
+                .HasIndex(udhari => new { udhari.UserId, udhari.DueDate });
+
+            modelBuilder.Entity<Udhari>()
+                .HasOne(udhari => udhari.User)
+                .WithMany()
+                .HasForeignKey(udhari => udhari.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Udhari>()
+                .HasOne(udhari => udhari.Sale)
+                .WithOne(sale => sale.Udhari)
+                .HasForeignKey<Udhari>(udhari => udhari.SaleId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

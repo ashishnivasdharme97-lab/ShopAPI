@@ -1,6 +1,113 @@
 @ShopAPI_HostAddress = http://localhost:5022
+@AdminToken = replace-with-admin-jwt
+@UserToken = replace-with-customer-jwt
 
-GET {{ShopAPI_HostAddress}}/weatherforecast/
+### Admin: list registered customers for the bill user picker
+GET {{ShopAPI_HostAddress}}/api/users
+Authorization: Bearer {{AdminToken}}
 Accept: application/json
 
-###
+### Create bill and (when unpaid) the matching Udhari record
+POST {{ShopAPI_HostAddress}}/api/Sales
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "userId": 42,
+  "idempotencyKey": "b9968f6e-c170-4b13-8878-9261eec9fe9c",
+  "totalAmount": 1200.00,
+  "paidAmount": 700.00,
+  "udhariAmount": 500.00,
+  "dueDate": "2026-11-30",
+  "paymentMode": "Cash",
+  "customerName": "Customer Name",
+  "items": [
+    {
+      "productId": 7,
+      "rate": 120.00,
+      "quantity": 10,
+      "amount": 1200.00
+    }
+  ]
+}
+
+### Retry the exact request above with the same idempotencyKey; it will not duplicate
+POST {{ShopAPI_HostAddress}}/api/Sales
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "userId": 42,
+  "idempotencyKey": "b9968f6e-c170-4b13-8878-9261eec9fe9c",
+  "totalAmount": 1200.00,
+  "paidAmount": 700.00,
+  "udhariAmount": 500.00,
+  "dueDate": "2026-11-30",
+  "paymentMode": "Cash",
+  "customerName": "Customer Name",
+  "items": [
+    {
+      "productId": 7,
+      "rate": 120.00,
+      "quantity": 10,
+      "amount": 1200.00
+    }
+  ]
+}
+
+### A fully paid bill creates no Udhari row or push notification
+POST {{ShopAPI_HostAddress}}/api/Sales
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "userId": 42,
+  "idempotencyKey": "a817cde3-4ba4-437f-8488-9261eec9fe9c",
+  "totalAmount": 1200.00,
+  "paidAmount": 1200.00,
+  "udhariAmount": 0.00,
+  "paymentMode": "Cash",
+  "customerName": "Customer Name",
+  "items": [
+    {
+      "productId": 7,
+      "rate": 120.00,
+      "quantity": 10,
+      "amount": 1200.00
+    }
+  ]
+}
+
+### A nonexistent userId returns a validation error and creates no bill
+POST {{ShopAPI_HostAddress}}/api/Sales
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "userId": 999999,
+  "idempotencyKey": "b3bdd3ba-68e9-4bf8-a412-53e69a9e9227",
+  "totalAmount": 1200.00,
+  "paidAmount": 700.00,
+  "udhariAmount": 500.00,
+  "dueDate": "2026-11-30",
+  "paymentMode": "Cash",
+  "customerName": "Customer Name",
+  "items": [
+    {
+      "productId": 7,
+      "rate": 120.00,
+      "quantity": 10,
+      "amount": 1200.00
+    }
+  ]
+}
+
+### Get a bill by its ID
+GET {{ShopAPI_HostAddress}}/api/Sales/123
+Authorization: Bearer {{AdminToken}}
+Accept: application/json
+
+### The authenticated customer's Udhari only
+GET {{ShopAPI_HostAddress}}/api/Udhari/my
+Authorization: Bearer {{UserToken}}
+Accept: application/json

@@ -9,6 +9,7 @@ namespace ShopAPI.Models
         public string Name { get; set; }
         public string Email { get; set; }
         public string Password { get; set; }
+        public string? ShopName { get; set; }
 
         // 👇 Role system
         public string Role { get; set; } = "User"; // User / Admin
