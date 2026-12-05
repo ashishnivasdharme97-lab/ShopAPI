@@ -9,7 +9,13 @@ public class Sale : IStoreScoped
 
     public string BillNo { get; set; } = "";
 
+    public int? UserId { get; set; }
+
+    public User? User { get; set; }
+
     public string? IdempotencyKey { get; set; }
+
+    public string? RequestHash { get; set; }
 
     public int? CustomerId { get; set; }
 
@@ -27,5 +33,7 @@ public class Sale : IStoreScoped
     public string? CustomerPhone { get; set; }
 
     public List<SaleItem> SaleItems { get; set; } = new();
+
+    public Udhari? Udhari { get; set; }
 }
 }

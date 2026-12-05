@@ -45,6 +45,7 @@ public DbSet<SaleItem> SaleItems { get; set; }
         public DbSet<StoreMembership> StoreMemberships { get; set; }
         public DbSet<StoreJoinRequest> StoreJoinRequests { get; set; }
         public DbSet<AdminAuditLog> AdminAuditLogs { get; set; }
+        public DbSet<Udhari> Udharis { get; set; }
 
         public override int SaveChanges()
         {
@@ -297,11 +298,45 @@ public DbSet<SaleItem> SaleItems { get; set; }
             modelBuilder.Entity<Sale>()
                 .HasIndex(sale => sale.CustomerPhone);
 
+            modelBuilder.Entity<AdminAuditLog>()
+                .HasIndex(log => log.ActorUserId);
+
+            modelBuilder.Entity<AdminAuditLog>()
+                .HasIndex(log => log.CreatedAtUtc);
+
+            modelBuilder.Entity<Sale>()
+                .HasIndex(sale => sale.UserId);
+
             modelBuilder.Entity<Sale>()
                 .HasIndex(sale => new { sale.StoreId, sale.IdempotencyKey })
                 .HasDatabaseName("IX_Sales_StoreId_IdempotencyKey")
                 .IsUnique()
                 .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+            modelBuilder.Entity<Sale>()
+                .HasOne(sale => sale.User)
+                .WithMany()
+                .HasForeignKey(sale => sale.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Udhari>()
+                .HasIndex(udhari => udhari.SaleId)
+                .IsUnique();
+
+            modelBuilder.Entity<Udhari>()
+                .HasIndex(udhari => new { udhari.UserId, udhari.DueDate });
+
+            modelBuilder.Entity<Udhari>()
+                .HasOne(udhari => udhari.User)
+                .WithMany()
+                .HasForeignKey(udhari => udhari.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Udhari>()
+                .HasOne(udhari => udhari.Sale)
+                .WithOne(sale => sale.Udhari)
+                .HasForeignKey<Udhari>(udhari => udhari.SaleId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<User>().HasIndex(user => user.StoreId);
             modelBuilder.Entity<Category>().HasIndex(category => category.StoreId);

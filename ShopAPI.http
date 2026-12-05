@@ -391,6 +391,11 @@ X-Store-Id: {{storeId}}
   ]
 }
 
+### The authenticated customer's Udhari only.
+GET {{ShopAPI_HostAddress}}/api/Udhari/my
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
 ### Create a sale for a new customer (admin).
 POST {{ShopAPI_HostAddress}}/api/Sales
 Content-Type: application/json

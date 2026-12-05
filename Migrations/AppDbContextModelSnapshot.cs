@@ -22,6 +22,41 @@ namespace ShopAPI.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Pending", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("StoreId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId");
+
+                    b.ToTable("Pendings");
+                });
+
             modelBuilder.Entity("ShopAPI.Models.AdminAuditLog", b =>
                 {
                     b.Property<int>("Id")
@@ -57,41 +92,6 @@ namespace ShopAPI.Migrations
                     b.HasIndex("CreatedAtUtc");
 
                     b.ToTable("AdminAuditLogs");
-                });
-
-            modelBuilder.Entity("Pending", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CustomerName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Reason")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("StoreId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StoreId");
-
-                    b.ToTable("Pendings");
                 });
 
             modelBuilder.Entity("ShopAPI.Models.Category", b =>
@@ -503,7 +503,13 @@ namespace ShopAPI.Migrations
                     b.Property<decimal>("RemainingAmount")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("RequestHash")
+                        .HasColumnType("text");
+
                     b.Property<int>("StoreId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("UserId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -511,6 +517,8 @@ namespace ShopAPI.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("CustomerPhone");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("StoreId", "IdempotencyKey")
                         .IsUnique()
@@ -691,6 +699,53 @@ namespace ShopAPI.Migrations
                     b.ToTable("StoreMemberships");
                 });
 
+            modelBuilder.Entity("ShopAPI.Models.Udhari", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BillNo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("RemainingAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("SaleId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SaleId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "DueDate");
+
+                    b.ToTable("Udharis");
+                });
+
             modelBuilder.Entity("ShopAPI.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -729,6 +784,9 @@ namespace ShopAPI.Migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ShopName")
                         .HasColumnType("text");
 
                     b.Property<int?>("StoreId")
@@ -864,6 +922,13 @@ namespace ShopAPI.Migrations
                         .HasForeignKey("StoreId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("ShopAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ShopAPI.Models.SaleItem", b =>
@@ -939,6 +1004,25 @@ namespace ShopAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ShopAPI.Models.Udhari", b =>
+                {
+                    b.HasOne("ShopAPI.Models.Sale", "Sale")
+                        .WithOne("Udhari")
+                        .HasForeignKey("ShopAPI.Models.Udhari", "SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ShopAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Sale");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ShopAPI.Models.User", b =>
                 {
                     b.HasOne("ShopAPI.Models.Store", null)
@@ -955,6 +1039,8 @@ namespace ShopAPI.Migrations
             modelBuilder.Entity("ShopAPI.Models.Sale", b =>
                 {
                     b.Navigation("SaleItems");
+
+                    b.Navigation("Udhari");
                 });
 
             modelBuilder.Entity("ShopAPI.Models.Store", b =>

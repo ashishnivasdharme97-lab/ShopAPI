@@ -49,8 +49,8 @@ public sealed class AuthTokenService
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Name),
                 new Claim(ClaimTypes.Email, user.Email),
-                .. (user.Role == GlobalUserRole.PlatformAdmin
-                    ? [new Claim(ClaimTypes.Role, GlobalUserRole.PlatformAdmin)]
+                .. (!string.IsNullOrWhiteSpace(user.Role)
+                    ? [new Claim(ClaimTypes.Role, user.Role)]
                     : Array.Empty<Claim>())
             ],
             expires: expiresAtUtc.UtcDateTime,

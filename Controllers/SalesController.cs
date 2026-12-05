@@ -1,4 +1,6 @@
-using Microsoft.AspNetCore.Authorization;
+using System.Security.Cryptography;
+using System.Text.Json;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ShopAPI.Data;
@@ -64,6 +66,7 @@ namespace ShopAPI.Controllers
             var idempotencyKey = string.IsNullOrWhiteSpace(dto.IdempotencyKey)
                 ? null
                 : dto.IdempotencyKey.Trim();
+            var requestHash = idempotencyKey is null ? null : ComputeRequestHash(dto);
 
             if (idempotencyKey is not null)
             {
@@ -75,6 +78,15 @@ namespace ShopAPI.Controllers
 
                 if (existingSale is not null)
                 {
+                    if (existingSale.RequestHash is not null &&
+                        !string.Equals(existingSale.RequestHash, requestHash, StringComparison.Ordinal))
+                    {
+                        return Conflict(new
+                        {
+                            message = "The idempotency key was already used with a different sale request."
+                        });
+                    }
+
                     return await ExistingSaleResponseAsync(
                         existingSale,
                         cancellationToken);
@@ -170,7 +182,9 @@ namespace ShopAPI.Controllers
             var sale = new Sale
             {
                 BillNo = "BILL-" + DateTime.UtcNow.Ticks,
+                UserId = customer?.Id,
                 IdempotencyKey = idempotencyKey,
+                RequestHash = requestHash,
                 CustomerId = customer?.Id,
                 CustomerName = customerName,
                 CustomerPhone = customerPhone ?? customer?.PhoneNumber,
@@ -197,6 +211,26 @@ namespace ShopAPI.Controllers
 
             _context.Sales.Add(sale);
             await _context.SaveChangesAsync(cancellationToken);
+
+            // Legacy store sales may omit a due date. Keep those balances in the
+            // store's existing Sales ledger; only dated debts can be represented
+            // in the user-facing Udhari contract.
+            if (customer is not null && dto.UdhariAmount > 0 && dto.DueDate is not null)
+            {
+                _context.Udharis.Add(new Udhari
+                {
+                    UserId = customer.Id,
+                    SaleId = sale.Id,
+                    BillNo = sale.BillNo,
+                    CustomerName = customerName,
+                    TotalAmount = sale.GrandTotal,
+                    PaidAmount = sale.PaidAmount,
+                    RemainingAmount = sale.RemainingAmount,
+                    DueDate = dto.DueDate!.Value,
+                    CreatedAt = sale.CreatedAt
+                });
+                await _context.SaveChangesAsync(cancellationToken);
+            }
 
             decimal outstandingUdhari = dto.UdhariAmount;
             if (customer is not null)
@@ -256,6 +290,12 @@ namespace ShopAPI.Controllers
                 cancellationToken);
 
             return Ok(BuildSaleResponse(sale, products, outstandingUdhari, sale.CustomerId is null));
+        }
+
+        private static string ComputeRequestHash(CreateSaleDto dto)
+        {
+            var payload = JsonSerializer.SerializeToUtf8Bytes(dto);
+            return Convert.ToHexString(SHA256.HashData(payload));
         }
 
         private static async Task<decimal> GetOutstandingUdhariAsync(

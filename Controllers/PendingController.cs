@@ -1,6 +1,7 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using ShopAPI.Data;
 using ShopAPI.Models;
 using ShopAPI.DTOs;
@@ -35,5 +36,31 @@ public class PendingController : ControllerBase
         await _context.SaveChangesAsync();
 
         return Ok();
+    }
+
+    [HttpGet("admin")]
+    public async Task<IActionResult> GetPendingForAdmin(CancellationToken cancellationToken)
+    {
+        var pendings = await _context.Pendings
+            .Where(pending => pending.Status == "Pending")
+            .OrderByDescending(pending => pending.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return Ok(pendings);
+    }
+
+    [HttpGet("admin/customer/{customerName}")]
+    public async Task<IActionResult> GetPendingForCustomer(
+        string customerName,
+        CancellationToken cancellationToken)
+    {
+        var pendings = await _context.Pendings
+            .Where(pending =>
+                pending.Status == "Pending" &&
+                pending.CustomerName == customerName)
+            .OrderByDescending(pending => pending.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return Ok(pendings);
     }
 }

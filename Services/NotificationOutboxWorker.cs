@@ -117,6 +117,9 @@ namespace ShopAPI.Services
             {
                 ScheduleRetry(outboxMessage, "FcmNotConfigured");
                 await context.SaveChangesAsync(cancellationToken);
+                _logger.LogWarning(
+                    "FCM is not configured for notification {NotificationId}; delivery will be retried. Any bill and Udhari data remains committed.",
+                    outboxMessage.NotificationId);
                 return;
             }
 
