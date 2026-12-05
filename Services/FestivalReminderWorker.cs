@@ -7,7 +7,11 @@ namespace ShopAPI.Services
     {
         private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(15);
         private static readonly TimeZoneInfo MaharashtraTimeZone =
-            TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+            TimeZoneInfo.CreateCustomTimeZone(
+                "Maharashtra Standard Time",
+                TimeSpan.FromHours(5.5),
+                "Maharashtra Standard Time",
+                "Maharashtra Standard Time");
 
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<FestivalReminderWorker> _logger;
@@ -54,6 +58,7 @@ namespace ShopAPI.Services
                 scope.ServiceProvider.GetRequiredService<NotificationEventService>();
 
             var festivals = await context.FestivalSchedules
+                .IgnoreQueryFilters()
                 .Where(festival => festival.IsActive && festival.FestivalDate == reminderDate)
                 .ToListAsync(cancellationToken);
 
@@ -66,14 +71,15 @@ namespace ShopAPI.Services
             {
                 await notificationEvents.CreateBroadcastAsync(
                     $"Reminder: {festival.Name} is in 7 days ({festival.FestivalDate:dd MMM yyyy}).",
-                    $"festival:{festival.Id}:7-days:broadcast",
-                    NotificationEventService.BroadcastTopic,
+                    $"festival:{festival.StoreId}:{festival.Id}:7-days:broadcast",
+                    festival.StoreId,
                     cancellationToken);
             }
 
             _logger.LogInformation(
-                "Queued seven-day reminders for {FestivalCount} Maharashtra festivals on the global announcement topic.",
-                festivals.Count);
+                "Queued seven-day reminders for {FestivalCount} festivals across {StoreCount} stores.",
+                festivals.Count,
+                festivals.Select(festival => festival.StoreId).Distinct().Count());
         }
     }
 }

@@ -54,6 +54,7 @@ namespace ShopAPI.Services
             var expiredLease = now - ProcessingLease;
 
             var dueMessageIds = await context.NotificationOutboxMessages
+                .IgnoreQueryFilters()
                 .Where(message =>
                     message.DeliveredAt == null &&
                     message.CancelledAt == null &&
@@ -102,6 +103,7 @@ namespace ShopAPI.Services
             }
 
             var outboxMessage = await context.NotificationOutboxMessages
+                .IgnoreQueryFilters()
                 .Include(message => message.Notification)
                 .Include(message => message.DeviceToken)
                 .FirstOrDefaultAsync(message => message.Id == messageId, cancellationToken);
@@ -128,11 +130,9 @@ namespace ShopAPI.Services
                 return;
             }
 
-            var eventData = new Dictionary<string, string>
-            {
-                ["notificationId"] = outboxMessage.NotificationId.ToString(),
-                ["eventKey"] = outboxMessage.Notification.EventKey ?? string.Empty
-            };
+            var eventData = NotificationPushPayload.Create(
+                outboxMessage.Notification,
+                outboxMessage.NotificationId);
 
             try
             {
@@ -140,7 +140,7 @@ namespace ShopAPI.Services
                 {
                     await _pushSender.SendToTopicAsync(
                         outboxMessage.Topic,
-                        "Kirana Store",
+                        outboxMessage.Notification.Title ?? "Kirana Store",
                         outboxMessage.Notification.Message,
                         eventData,
                         cancellationToken);
@@ -149,7 +149,7 @@ namespace ShopAPI.Services
                 {
                     await _pushSender.SendAsync(
                         outboxMessage.DeviceToken!.Token,
-                        "Kirana Store",
+                        outboxMessage.Notification.Title ?? "Kirana Store",
                         outboxMessage.Notification.Message,
                         eventData,
                         cancellationToken);

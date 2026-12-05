@@ -1,8 +1,9 @@
 namespace ShopAPI.Models
 {
-    public class ProductRequest
+    public class ProductRequest : IStoreScoped
     {
         public int Id { get; set; }
+        public int StoreId { get; set; }
         public string ProductName { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public int RequestedBy { get; set; }

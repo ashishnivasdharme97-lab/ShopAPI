@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using ShopAPI.Data;
 using ShopAPI.Models;
 using ShopAPI.DTOs;
@@ -7,6 +8,7 @@ using ShopAPI.DTOs;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin")]
 public class PendingController : ControllerBase
 {
     private readonly AppDbContext _context;

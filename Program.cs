@@ -168,6 +168,7 @@ using FirebaseAdmin;
 using FirebaseAdmin.Messaging;
 using Google.Apis.Auth.OAuth2;
 using ShopAPI.Services;
+using ShopAPI.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -175,8 +176,15 @@ var builder = WebApplication.CreateBuilder(args);
 // CONTROLLERS
 // ========================================
 builder.Services.AddControllers();
+builder.Services.AddScoped<StoreContext>();
+builder.Services.AddScoped<AuthTokenService>();
 
 var jwtSigningKey = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY");
+if (string.IsNullOrWhiteSpace(jwtSigningKey))
+{
+    jwtSigningKey = builder.Configuration["Jwt:Key"];
+}
+
 if (string.IsNullOrWhiteSpace(jwtSigningKey) || Encoding.UTF8.GetByteCount(jwtSigningKey) < 32)
 {
     throw new InvalidOperationException(
@@ -243,17 +251,27 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
+builder.Services.AddScoped<RegisteredDataCleanupService>();
 
 // ========================================
 // CORS
 // ========================================
+var allowedCorsOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? Array.Empty<string>();
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("ConfiguredFlutterWebOrigins", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.SetIsOriginAllowed(origin =>
+                allowedCorsOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)
+                || (builder.Environment.IsDevelopment()
+                    && Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                    && (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                        || uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))))
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
 
@@ -286,6 +304,8 @@ builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(c =>
 {
+    c.OperationFilter<StoreIdHeaderOperationFilter>();
+
     c.AddSecurityDefinition(
         "Bearer",
         new Microsoft.OpenApi.Models.OpenApiSecurityScheme
@@ -454,9 +474,13 @@ app.Use(async (context, next) =>
 // ========================================
 app.UseRouting();
 
-app.UseCors("AllowAll");
+app.UseMiddleware<ApiRouteNotFoundMiddleware>();
+
+app.UseCors("ConfiguredFlutterWebOrigins");
 
 app.UseAuthentication();
+
+app.UseMiddleware<StoreAccessMiddleware>();
 
 app.UseAuthorization();
 

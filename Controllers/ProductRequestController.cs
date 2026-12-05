@@ -13,24 +13,26 @@ namespace ShopAPI.Controllers
 
      [ApiController]
     [Route("api/[controller]")]
-   //[Authorize]
+    [Authorize(Roles = "User,Admin")]
     public class ProductRequestController : ControllerBase
     {
         private readonly AppDbContext _context;
         private readonly ILogger<ProductRequestController> _logger;
         private readonly NotificationEventService _notificationEvents;
+        private readonly StoreContext _storeContext;
 
         public ProductRequestController(
             AppDbContext context,
             ILogger<ProductRequestController> logger,
-            NotificationEventService notificationEvents)
+            NotificationEventService notificationEvents,
+            StoreContext storeContext)
         {
             _context = context;
             _logger = logger;
             _notificationEvents = notificationEvents;
+            _storeContext = storeContext;
         }
 [HttpPost]
-[AllowAnonymous]
 public async Task<IActionResult> CreateRequest(
     [FromBody] ProductRequest request,
     [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
@@ -95,16 +97,14 @@ public async Task<IActionResult> CreateRequest(
         }
     }
 
-    int? authenticatedUserId = null;
-    if (User.Identity?.IsAuthenticated == true)
+    if (!TryGetUserId(out var authenticatedUserId) ||
+        !await _context.Users
+            .IgnoreQueryFilters()
+            .AnyAsync(
+            user => user.Id == authenticatedUserId,
+            cancellationToken))
     {
-        if (!TryGetUserId(out var claimUserId) ||
-            !await _context.Users.AnyAsync(user => user.Id == claimUserId, cancellationToken))
-        {
-            return Unauthorized(new { message = "A valid authenticated user is required." });
-        }
-
-        authenticatedUserId = claimUserId;
+        return Unauthorized(new { message = "A valid authenticated user is required." });
     }
 
     try
@@ -116,7 +116,7 @@ public async Task<IActionResult> CreateRequest(
         {
             ProductName = request.ProductName,
             Description = request.Description,
-            RequestedBy = request.RequestedBy,
+            RequestedBy = authenticatedUserId,
             Quantity = request.Quantity,
             Status = "Pending",
             CreatedAt = DateTime.UtcNow,
@@ -127,11 +127,31 @@ public async Task<IActionResult> CreateRequest(
         _context.ProductRequests.Add(productRequest);
         await _context.SaveChangesAsync(cancellationToken);
 
-        await _notificationEvents.CreateBroadcastAsync(
-            $"New product request received: {productRequest.ProductName}.",
-            $"product-request:{productRequest.Id}:created:broadcast",
-            NotificationEventService.BroadcastTopic,
-            cancellationToken);
+        var storeId = _storeContext.StoreId
+            ?? throw new InvalidOperationException("A store must be selected for product requests.");
+        var shopManagers = await _context.StoreMemberships
+            .IgnoreQueryFilters()
+            .Where(membership =>
+                membership.StoreId == storeId &&
+                membership.Status == MembershipStatus.Active &&
+                (membership.Role == StoreRole.ShopOwner ||
+                 membership.Role == StoreRole.Admin))
+            .Select(membership => membership.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        foreach (var shopManagerId in shopManagers)
+        {
+            await _notificationEvents.CreateAsync(
+                shopManagerId,
+                $"New product request received: {productRequest.ProductName}.",
+                $"product-request:{productRequest.Id}:created:{shopManagerId}",
+                cancellationToken,
+                notificationType: "product_request",
+                requestId: productRequest.Id,
+                title: "New product request",
+                storeId: storeId);
+        }
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -152,7 +172,7 @@ public async Task<IActionResult> CreateRequest(
               exception.InnerException is PostgresException
               {
                   SqlState: PostgresErrorCodes.UniqueViolation,
-                  ConstraintName: "IX_ProductRequests_IdempotencyKey"
+                  ConstraintName: "IX_ProductRequests_StoreId_IdempotencyKey"
               })
     {
         var existingRequest = await _context.ProductRequests
@@ -288,7 +308,8 @@ public async Task<IActionResult> ApproveRequest(int id, CancellationToken cancel
     await using var transaction =
         await _context.Database.BeginTransactionAsync(cancellationToken);
     var request = await _context.ProductRequests
-        .FromSqlInterpolated($"SELECT * FROM \"ProductRequests\" WHERE \"Id\" = {id} FOR UPDATE")
+        .FromSqlInterpolated(
+            $"SELECT * FROM \"ProductRequests\" WHERE \"Id\" = {id} AND \"StoreId\" = {_storeContext.StoreId} FOR UPDATE")
         .FirstOrDefaultAsync(cancellationToken);
 
     if (request == null)
@@ -303,13 +324,19 @@ public async Task<IActionResult> ApproveRequest(int id, CancellationToken cancel
 
     request.Status = "Approved";
 
-    await _notificationEvents.CreateBroadcastAsync(
-        $"A product request for {request.ProductName} has been accepted.",
-        $"product-request:{request.Id}:approved:broadcast",
-        NotificationEventService.BroadcastTopic,
-        cancellationToken);
-
     await _context.SaveChangesAsync(cancellationToken);
+    if (request.UserId is int requesterUserId)
+    {
+        await _notificationEvents.CreateAsync(
+            requesterUserId,
+            $"Your product request for {request.ProductName} was accepted.",
+            $"product-request:{request.Id}:approved:{requesterUserId}",
+            cancellationToken,
+            notificationType: "product_request",
+            requestId: request.Id,
+            title: "Product request accepted");
+    }
+
     await transaction.CommitAsync(cancellationToken);
 
     return Ok(new
@@ -325,7 +352,8 @@ public async Task<IActionResult> RejectRequest(int id, CancellationToken cancell
     await using var transaction =
         await _context.Database.BeginTransactionAsync(cancellationToken);
     var request = await _context.ProductRequests
-        .FromSqlInterpolated($"SELECT * FROM \"ProductRequests\" WHERE \"Id\" = {id} FOR UPDATE")
+        .FromSqlInterpolated(
+            $"SELECT * FROM \"ProductRequests\" WHERE \"Id\" = {id} AND \"StoreId\" = {_storeContext.StoreId} FOR UPDATE")
         .FirstOrDefaultAsync(cancellationToken);
 
     if (request == null)
@@ -340,13 +368,19 @@ public async Task<IActionResult> RejectRequest(int id, CancellationToken cancell
 
     request.Status = "Rejected";
 
-    await _notificationEvents.CreateBroadcastAsync(
-        $"A product request for {request.ProductName} was rejected.",
-        $"product-request:{request.Id}:rejected:broadcast",
-        NotificationEventService.BroadcastTopic,
-        cancellationToken);
-
     await _context.SaveChangesAsync(cancellationToken);
+    if (request.UserId is int requesterUserId)
+    {
+        await _notificationEvents.CreateAsync(
+            requesterUserId,
+            $"Your product request for {request.ProductName} was rejected.",
+            $"product-request:{request.Id}:rejected:{requesterUserId}",
+            cancellationToken,
+            notificationType: "product_request",
+            requestId: request.Id,
+            title: "Product request rejected");
+    }
+
     await transaction.CommitAsync(cancellationToken);
 
     return Ok(new

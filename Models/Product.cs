@@ -1,8 +1,10 @@
 namespace ShopAPI.Models
 {
-    public class Product
+    public class Product : IStoreScoped
     {
         public int Id { get; set; }
+
+        public int StoreId { get; set; }
 
         public string ProductName { get; set; }
 

@@ -13,7 +13,11 @@ namespace ShopAPI.Controllers
     public class FestivalsController : ControllerBase
     {
         private static readonly TimeZoneInfo MaharashtraTimeZone =
-            TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+            TimeZoneInfo.CreateCustomTimeZone(
+                "Maharashtra Standard Time",
+                TimeSpan.FromHours(5.5),
+                "Maharashtra Standard Time",
+                "Maharashtra Standard Time");
 
         private readonly AppDbContext _context;
 

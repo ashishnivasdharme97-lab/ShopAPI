@@ -1,8 +1,13 @@
-namespace ShopAPI.DTOs
+using System.ComponentModel.DataAnnotations;
+
+namespace ShopAPI.DTOs;
+
+/// <summary>Credentials used to authenticate a registered user.</summary>
+public sealed record LoginRequestDto
 {
-    public class LoginRequestDto
-    {
-        public string Mobile { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
-    }
+    [Required, EmailAddress, StringLength(254)]
+    public required string Email { get; init; }
+
+    [Required, StringLength(128)]
+    public required string Password { get; init; }
 }

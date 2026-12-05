@@ -1,11 +1,15 @@
 
 namespace ShopAPI.Models
 {
-public class Sale
+public class Sale : IStoreScoped
 {
     public int Id { get; set; }
 
+    public int StoreId { get; set; }
+
     public string BillNo { get; set; } = "";
+
+    public string? IdempotencyKey { get; set; }
 
     public int? CustomerId { get; set; }
 
@@ -18,7 +22,9 @@ public class Sale
     public string PaymentMode { get; set; } = "";
 
     public DateTime CreatedAt { get; set; }
+    public DateOnly? DueDate { get; set; }
     public string? CustomerName { get; set; }
+    public string? CustomerPhone { get; set; }
 
     public List<SaleItem> SaleItems { get; set; } = new();
 }

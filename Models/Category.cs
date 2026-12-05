@@ -1,8 +1,10 @@
 namespace ShopAPI.Models
 {
-    public class Category
+    public class Category : IStoreScoped
     {
         public int Id { get; set; }
+
+        public int StoreId { get; set; }
 
         public string CategoryName { get; set; } = string.Empty;
 

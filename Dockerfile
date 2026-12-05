@@ -11,8 +11,8 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-ENV ASPNETCORE_URLS=http://+:10000
+ENV ASPNETCORE_URLS=http://+:5001
 
-EXPOSE 10000
+EXPOSE 5001
 
 ENTRYPOINT ["dotnet", "ShopAPI.dll"]

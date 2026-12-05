@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using ShopAPI.Data;
 using ShopAPI.DTOs.Product;
@@ -8,6 +9,7 @@ namespace ShopAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Roles = "User,Admin")]
     public class ProductController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -26,6 +28,11 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
 {
     try
     {
+        if (!await _context.Categories.AnyAsync(category => category.Id == dto.CategoryId))
+        {
+            return BadRequest(new { message = "Category was not found in this store." });
+        }
+
         if (!Directory.Exists("wwwroot/images"))
         {
             Directory.CreateDirectory("wwwroot/images");

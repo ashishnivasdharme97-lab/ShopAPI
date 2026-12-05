@@ -10,7 +10,7 @@ namespace ShopAPI.Controllers
 {
     [ApiController]
     [Route("api/category")]
-   
+    [Authorize(Roles = "User,Admin")]
     public class CategoryController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -94,7 +94,8 @@ public async Task<IActionResult> Create([FromForm] CreateCategoryDto dto)
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(int id, UpdateCategoryDto dto)
         {
-            var category = await _context.Categories.FindAsync(id);
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(item => item.Id == id);
 
             if (category == null)
                 return NotFound();
@@ -111,7 +112,8 @@ public async Task<IActionResult> Create([FromForm] CreateCategoryDto dto)
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
-            var category = await _context.Categories.FindAsync(id);
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(item => item.Id == id);
 
             if (category == null)
                 return NotFound();

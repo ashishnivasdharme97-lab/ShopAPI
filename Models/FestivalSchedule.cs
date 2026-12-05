@@ -1,8 +1,10 @@
 namespace ShopAPI.Models
 {
-    public class FestivalSchedule
+    public class FestivalSchedule : IStoreScoped
     {
         public int Id { get; set; }
+
+        public int StoreId { get; set; }
 
         public string Name { get; set; } = string.Empty;
 

@@ -33,7 +33,9 @@ namespace ShopAPI.Controllers
             }
 
             if (!TryGetUserId(out var userId) ||
-                !await _context.Users.AnyAsync(user => user.Id == userId, cancellationToken))
+                !await _context.Users
+                    .IgnoreQueryFilters()
+                    .AnyAsync(user => user.Id == userId, cancellationToken))
             {
                 return Unauthorized(new { message = "A valid authenticated user is required." });
             }

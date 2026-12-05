@@ -1,6 +1,8 @@
-public class Pending
+public class Pending : ShopAPI.Models.IStoreScoped
 {
     public int Id { get; set; }
+
+    public int StoreId { get; set; }
 
     public string CustomerName { get; set; } = string.Empty;
 

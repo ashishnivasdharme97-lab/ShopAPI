@@ -1,6 +1,418 @@
-@ShopAPI_HostAddress = http://localhost:5022
+@ShopAPI_HostAddress = http://localhost:5001
 
-GET {{ShopAPI_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register a new shop owner (Admin) and receive a bearer token.
+POST {{ShopAPI_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Shop Owner",
+  "storeName": "My Shop",
+  "phoneNumber": "9876543210",
+  "email": "shop.owner@example.com",
+  "password": "replace-with-a-secure-password"
+}
+
+### Register a customer without creating a shop.
+POST {{ShopAPI_HostAddress}}/api/auth/register-customer
+Content-Type: application/json
+
+{
+  "name": "New Customer",
+  "email": "new.customer@example.com",
+  "phoneNumber": "9876543210",
+  "password": "replace-with-a-secure-password"
+}
+
+### Log in and copy the accessToken from the response.
+POST {{ShopAPI_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "replace-with-your-password"
+}
+
+### Log in as a provisioned, active PlatformAdmin.
+POST {{ShopAPI_HostAddress}}/api/super-admin/auth/login
+Content-Type: application/json
+
+{
+  "email": "platform.admin@example.com",
+  "password": "replace-with-your-platform-admin-password"
+}
+
+### One-time initial PlatformAdmin bootstrap registration.
+### Configure PLATFORM_ADMIN_BOOTSTRAP_KEY in the server environment (or PlatformAdmin:BootstrapKey configuration).
+### Supply that secret only in this dedicated header; the endpoint is disabled when it is not configured.
+@platformAdminBootstrapKey = configure-PLATFORM_ADMIN_BOOTSTRAP_KEY-before-use
+POST {{ShopAPI_HostAddress}}/api/super-admin/auth/register
+Content-Type: application/json
+X-Platform-Admin-Bootstrap-Key: {{platformAdminBootstrapKey}}
+
+{
+  "name": "Initial Platform Admin",
+  "email": "platform-admin@example.com",
+  "password": "replace-with-a-secure-password"
+}
 
 ###
+
+@accessToken = paste-access-token-here
+@adminToken = paste-admin-access-token-here
+@platformAdminToken = paste-platform-admin-access-token-here
+@customerToken = paste-customer-access-token-here
+@storeId = 1
+@dataCleanupKey = configure-DATA_CLEANUP_API_KEY-before-use
+@reservationId = 1
+@notificationId = 1
+
+### Super Admin overview counts.
+GET {{ShopAPI_HostAddress}}/api/super-admin/dashboard/summary
+Accept: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+### Search shops by status and page.
+GET {{ShopAPI_HostAddress}}/api/super-admin/shops?page=1&pageSize=20&status=Approved&search=market
+Accept: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+### List customers with a status filter.
+GET {{ShopAPI_HostAddress}}/api/super-admin/customers?page=1&pageSize=20&status=active&search=customer
+Accept: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+### View shops awaiting manual review (new registrations are auto-approved).
+GET {{ShopAPI_HostAddress}}/api/super-admin/shop-approvals?page=1&pageSize=20
+Accept: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+### Approve a legacy pending shop.
+POST {{ShopAPI_HostAddress}}/api/super-admin/shop-approvals/1/approve
+Authorization: Bearer {{platformAdminToken}}
+
+### Reject a legacy pending shop.
+POST {{ShopAPI_HostAddress}}/api/super-admin/shop-approvals/1/reject
+Content-Type: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+{
+  "reason": "Required business details were not provided."
+}
+
+### Suspend an active shop.
+POST {{ShopAPI_HostAddress}}/api/super-admin/shops/1/suspend
+Content-Type: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+{
+  "reason": "Policy review required."
+}
+
+### Reactivate a suspended shop.
+POST {{ShopAPI_HostAddress}}/api/super-admin/shops/1/reactivate
+Authorization: Bearer {{platformAdminToken}}
+
+### Suspend a customer account.
+POST {{ShopAPI_HostAddress}}/api/super-admin/customers/1/suspend
+Content-Type: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+{
+  "reason": "Account review required."
+}
+
+### Reactivate a suspended customer.
+POST {{ShopAPI_HostAddress}}/api/super-admin/customers/1/reactivate
+Authorization: Bearer {{platformAdminToken}}
+
+### Search audit entries by action and date range.
+GET {{ShopAPI_HostAddress}}/api/super-admin/audit-logs?page=1&pageSize=50&action=shop.suspended&fromUtc=2026-01-01T00:00:00Z
+Accept: application/json
+Authorization: Bearer {{platformAdminToken}}
+
+### List this user's memberships and shop approval statuses.
+GET {{ShopAPI_HostAddress}}/api/stores/my
+Accept: application/json
+Authorization: Bearer {{customerToken}}
+
+### Search approved shops as a customer.
+GET {{ShopAPI_HostAddress}}/api/stores/search?name=market
+Accept: application/json
+Authorization: Bearer {{customerToken}}
+
+### Submit an access request (membership remains inactive until approval).
+POST {{ShopAPI_HostAddress}}/api/stores/{{storeId}}/join-request
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Read this user's shop request statuses.
+GET {{ShopAPI_HostAddress}}/api/stores/join-requests/my
+Accept: application/json
+Authorization: Bearer {{customerToken}}
+
+### List pending requests for the selected shop (owner/admin only).
+GET {{ShopAPI_HostAddress}}/api/store-memberships/pending
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Approve a pending request (owner/admin only).
+PUT {{ShopAPI_HostAddress}}/api/store-memberships/requests/1/approve
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Reject a pending request (owner/admin only).
+PUT {{ShopAPI_HostAddress}}/api/store-memberships/requests/1/reject
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Permanently delete all registered shops, customers, and related records.
+DELETE {{ShopAPI_HostAddress}}/api/admin/registered-data
+Authorization: Bearer {{adminToken}}
+X-Data-Cleanup-Key: {{dataCleanupKey}}
+Content-Type: application/json
+
+{
+  "confirmation": "DELETE ALL SHOPS AND CUSTOMERS"
+}
+
+### List all customers for the selected shop (no customer ID in the URL).
+GET {{ShopAPI_HostAddress}}/api/customers
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Legacy join route: submits an access request, it does not activate membership.
+POST {{ShopAPI_HostAddress}}/api/stores/{{storeId}}/join
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Join by code: submits an access request, it does not activate membership.
+POST {{ShopAPI_HostAddress}}/api/stores/join-by-code
+Content-Type: application/json
+Authorization: Bearer {{customerToken}}
+
+{
+  "storeCode": "DS-1234ABCD"
+}
+
+### Admin creates a customer account in this shop.
+POST {{ShopAPI_HostAddress}}/api/customers
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "name": "New Customer",
+  "email": "new.customer@example.com",
+  "phoneNumber": "9876543210",
+  "password": "replace-with-a-secure-password"
+}
+
+### Register or refresh this user's FCM device token.
+POST {{ShopAPI_HostAddress}}/api/device-tokens/register
+Content-Type: application/json
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "token": "replace-with-current-fcm-registration-token"
+}
+
+### Get notifications for the authenticated user in the selected store.
+GET {{ShopAPI_HostAddress}}/api/Notification/my
+Accept: application/json
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+### Mark one of this user's notifications as read.
+PUT {{ShopAPI_HostAddress}}/api/Notification/read/{{notificationId}}
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+### Mark all of this user's unread notifications in the selected store as read.
+PUT {{ShopAPI_HostAddress}}/api/Notification/read
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+### Customer requests an item to be reserved for a future pickup time.
+POST {{ShopAPI_HostAddress}}/api/product-reservations
+Content-Type: application/json
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "productName": "Amul Butter 500g",
+  "quantity": 2,
+  "requestedPickupAt": "2026-11-28T18:00:00+05:30",
+  "note": "Please keep it at the counter."
+}
+
+### Customer checks their reservations and status.
+GET {{ShopAPI_HostAddress}}/api/product-reservations/my
+Accept: application/json
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+### Customer gets one of their reservations.
+GET {{ShopAPI_HostAddress}}/api/product-reservations/my/{{reservationId}}
+Accept: application/json
+Authorization: Bearer {{customerToken}}
+X-Store-Id: {{storeId}}
+
+### Shopkeeper views reservations for the selected shop.
+GET {{ShopAPI_HostAddress}}/api/product-reservations/shop
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Shopkeeper accepts and sets an estimated ready time.
+PUT {{ShopAPI_HostAddress}}/api/product-reservations/{{reservationId}}/accept
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "estimatedReadyAt": "2026-11-28T17:30:00+05:30"
+}
+
+### Shopkeeper rejects a reservation with an optional reason.
+PUT {{ShopAPI_HostAddress}}/api/product-reservations/{{reservationId}}/reject
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "reason": "The requested quantity is not available."
+}
+
+### Shopkeeper marks the accepted item as physically set aside; customer is notified.
+PUT {{ShopAPI_HostAddress}}/api/product-reservations/{{reservationId}}/ready
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Shop staff confirms pickup for a ready reservation and records both names.
+### pickedUpAtUtc is set by the server; pickedUpByName is the person who collected it.
+PUT {{ShopAPI_HostAddress}}/api/product-reservations/{{reservationId}}/picked-up
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "pickedUpByName": "Name of the person who collected the item",
+  "deliveredByName": "Name of the person who delivered the item"
+}
+
+### Registered app customers and their outstanding credit (admin).
+GET {{ShopAPI_HostAddress}}/api/customers/registered-users
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Registered and new customers' outstanding credit (admin).
+GET {{ShopAPI_HostAddress}}/api/customers/credit
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Credit history for one registered customer (admin).
+GET {{ShopAPI_HostAddress}}/api/customers/1/credit
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Credit history for the signed-in customer.
+GET {{ShopAPI_HostAddress}}/api/customers/me/credit
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+X-Store-Id: {{storeId}}
+
+### Get the signed-in customer's profile.
+GET {{ShopAPI_HostAddress}}/api/customers/me/profile
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Update the signed-in customer's profile.
+PUT {{ShopAPI_HostAddress}}/api/customers/me/profile
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Updated Customer",
+  "email": "updated.customer@example.com",
+  "phoneNumber": "9876543210"
+}
+
+### Get a specific customer profile from the selected shop.
+GET {{ShopAPI_HostAddress}}/api/customers/1/profile
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Credit history for a new customer (admin).
+GET {{ShopAPI_HostAddress}}/api/customers/guest/credit?phoneNumber=9876543210
+Accept: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+### Link a new customer's saved credit to their registered account after admin verification.
+POST {{ShopAPI_HostAddress}}/api/customers/1/link-guest
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "phoneNumber": "9876543210"
+}
+
+### Create a sale for a registered customer (admin).
+POST {{ShopAPI_HostAddress}}/api/Sales
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "userId": 1,
+  "idempotencyKey": "sale-shop-1-unique-key",
+  "totalAmount": 100,
+  "paidAmount": 60,
+  "udhariAmount": 40,
+  "dueDate": "2026-11-30",
+  "paymentMode": "Cash",
+  "items": [
+    {
+      "productId": 1,
+      "rate": 100,
+      "quantity": 1,
+      "amount": 100
+    }
+  ]
+}
+
+### Create a sale for a new customer (admin).
+POST {{ShopAPI_HostAddress}}/api/Sales
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+
+{
+  "userId": null,
+  "idempotencyKey": "guest-sale-shop-1-unique-key",
+  "customerName": "New Customer",
+  "customerPhone": "9876543210",
+  "totalAmount": 100,
+  "paidAmount": 60,
+  "udhariAmount": 40,
+  "dueDate": "2026-11-30",
+  "paymentMode": "Cash",
+  "items": [
+    {
+      "productId": 1,
+      "rate": 100,
+      "quantity": 1,
+      "amount": 100
+    }
+  ]
+}
