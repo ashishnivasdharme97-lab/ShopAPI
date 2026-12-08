@@ -26,6 +26,7 @@ namespace ShopAPI.Data
         public DbSet<Product> Products { get; set; }
 
         public DbSet<Category> Categories { get; set; }
+        public DbSet<ProductCatalogItem> ProductCatalogItems { get; set; }
 
        public DbSet<Sale> Sales { get; set; }
 
@@ -77,6 +78,9 @@ public DbSet<SaleItem> SaleItems { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<ProductCatalogItem>()
+                .HasData(ProductCatalogSeed.Items);
 
             modelBuilder.Entity<User>()
                 .HasIndex(user => user.Email)

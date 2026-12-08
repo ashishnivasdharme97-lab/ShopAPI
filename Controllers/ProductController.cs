@@ -13,10 +13,14 @@ namespace ShopAPI.Controllers
     public class ProductController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly ILogger<ProductController> _logger;
 
-        public ProductController(AppDbContext context)
+        public ProductController(
+            AppDbContext context,
+            ILogger<ProductController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         // Add Product
@@ -76,6 +80,199 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
     return BadRequest(ex.ToString());
     }
 }
+        [HttpPost("bulk")]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+        [ProducesResponseType<BulkCreateProductsResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult<BulkCreateProductsResponse>> AddBulk(
+            [FromForm] BulkCreateProductsDto dto,
+            CancellationToken cancellationToken)
+        {
+            if (_context.CurrentStoreId is not int storeId ||
+                !int.TryParse(User.FindFirst("StoreId")?.Value, out var claimStoreId) ||
+                claimStoreId != storeId)
+            {
+                return Forbid();
+            }
+
+            if (dto.Products is null || dto.Products.Count == 0)
+            {
+                return BadRequest(new { message = "At least one product is required." });
+            }
+
+            var results = new List<BulkCreateProductItemResult>(dto.Products.Count);
+            for (var index = 0; index < dto.Products.Count; index++)
+            {
+                var item = dto.Products[index];
+                var name = item.ProductName?.Trim();
+                if (string.IsNullOrWhiteSpace(name) || name.Length > 200)
+                {
+                    results.Add(Failure(index, "invalid_product_name",
+                        "Product name is required and must be at most 200 characters."));
+                    continue;
+                }
+
+                if (item.Price <= 0)
+                {
+                    results.Add(Failure(index, "invalid_price",
+                        "Price must be greater than zero."));
+                    continue;
+                }
+
+                if (item.Quantity < 0)
+                {
+                    results.Add(Failure(index, "invalid_quantity",
+                        "Quantity cannot be negative."));
+                    continue;
+                }
+
+                if (item.CategoryId <= 0 ||
+                    !await _context.Categories.AnyAsync(
+                        category => category.Id == item.CategoryId,
+                        cancellationToken))
+                {
+                    results.Add(Failure(index, "category_not_found",
+                        "Category was not found in this store."));
+                    continue;
+                }
+
+                string imagePath;
+                string physicalImagePath;
+                try
+                {
+                    (imagePath, physicalImagePath) = await SaveProductImageAsync(
+                        item.ProductImage,
+                        cancellationToken);
+                }
+                catch (IOException exception)
+                {
+                    _logger.LogWarning(exception,
+                        "Could not save product image for bulk item {ItemIndex}.", index);
+                    results.Add(Failure(index, "image_save_failed",
+                        "The product image could not be saved."));
+                    continue;
+                }
+                catch (UnauthorizedAccessException exception)
+                {
+                    _logger.LogWarning(exception,
+                        "Could not save product image for bulk item {ItemIndex}.", index);
+                    results.Add(Failure(index, "image_save_failed",
+                        "The product image could not be saved."));
+                    continue;
+                }
+
+                var product = new Product
+                {
+                    ProductName = name,
+                    Description = string.Empty,
+                    Price = item.Price,
+                    Quantity = item.Quantity,
+                    CategoryId = item.CategoryId,
+                    ProductImage = imagePath,
+                    CreatedDate = DateTime.UtcNow
+                };
+
+                _context.Products.Add(product);
+                try
+                {
+                    await _context.SaveChangesAsync(cancellationToken);
+                    results.Add(new BulkCreateProductItemResult(
+                        index,
+                        true,
+                        product.Id,
+                        null,
+                        null));
+                }
+                catch (DbUpdateException exception)
+                {
+                    _logger.LogError(exception,
+                        "Could not persist bulk product item {ItemIndex} for store {StoreId}.",
+                        index,
+                        storeId);
+                    _context.Entry(product).State = EntityState.Detached;
+                    TryDeleteProductImage(physicalImagePath, index);
+                    results.Add(Failure(index, "product_save_failed",
+                        "The product could not be saved."));
+                }
+            }
+
+            return Ok(new BulkCreateProductsResponse(results));
+        }
+
+        private static BulkCreateProductItemResult Failure(
+            int index,
+            string errorCode,
+            string message)
+        {
+            return new BulkCreateProductItemResult(
+                index,
+                false,
+                null,
+                errorCode,
+                message);
+        }
+
+        private async Task<(string ImagePath, string PhysicalPath)> SaveProductImageAsync(
+            IFormFile? image,
+            CancellationToken cancellationToken)
+        {
+            if (image is null || image.Length == 0)
+            {
+                return (string.Empty, string.Empty);
+            }
+
+            var folderPath = Path.Combine("wwwroot", "images");
+            Directory.CreateDirectory(folderPath);
+
+            var fileName = Guid.NewGuid() + Path.GetExtension(image.FileName);
+            var physicalPath = Path.Combine(folderPath, fileName);
+            try
+            {
+                await using var stream = new FileStream(
+                    physicalPath,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None);
+                await image.CopyToAsync(stream, cancellationToken);
+            }
+            catch (IOException)
+            {
+                TryDeleteProductImage(physicalPath, -1);
+                throw;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TryDeleteProductImage(physicalPath, -1);
+                throw;
+            }
+
+            return ("images/" + fileName, physicalPath);
+        }
+
+        private void TryDeleteProductImage(string physicalPath, int itemIndex)
+        {
+            if (string.IsNullOrEmpty(physicalPath) || !System.IO.File.Exists(physicalPath))
+            {
+                return;
+            }
+
+            try
+            {
+                System.IO.File.Delete(physicalPath);
+            }
+            catch (IOException exception)
+            {
+                _logger.LogWarning(exception,
+                    "Could not remove the image for bulk item {ItemIndex}.", itemIndex);
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                _logger.LogWarning(exception,
+                    "Could not remove the image for bulk item {ItemIndex}.", itemIndex);
+            }
+        }
+
         // Get All Products
 
         [HttpGet]

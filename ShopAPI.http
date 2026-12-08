@@ -421,3 +421,55 @@ X-Store-Id: {{storeId}}
     }
   ]
 }
+
+### Search the bilingual kirana catalog by English or Marathi name.
+GET {{ShopAPI_HostAddress}}/api/product-catalog?search=rice&page=1&pageSize=200
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+X-Store-Id: {{storeId}}
+
+### Search the same catalog in Marathi.
+GET {{ShopAPI_HostAddress}}/api/product-catalog?search=तांदूळ&page=1&pageSize=200
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+X-Store-Id: {{storeId}}
+
+### Create multiple products (Admin); images are optional per product.
+POST {{ShopAPI_HostAddress}}/api/product/bulk
+Authorization: Bearer {{adminToken}}
+X-Store-Id: {{storeId}}
+Content-Type: multipart/form-data; boundary=bulkProducts
+
+--bulkProducts
+Content-Disposition: form-data; name="Products[0].ProductName"
+
+Rice
+--bulkProducts
+Content-Disposition: form-data; name="Products[0].Price"
+
+65.50
+--bulkProducts
+Content-Disposition: form-data; name="Products[0].Quantity"
+
+20
+--bulkProducts
+Content-Disposition: form-data; name="Products[0].CategoryId"
+
+1
+--bulkProducts
+Content-Disposition: form-data; name="Products[1].ProductName"
+
+Tea
+--bulkProducts
+Content-Disposition: form-data; name="Products[1].Price"
+
+120
+--bulkProducts
+Content-Disposition: form-data; name="Products[1].Quantity"
+
+8
+--bulkProducts
+Content-Disposition: form-data; name="Products[1].CategoryId"
+
+1
+--bulkProducts--

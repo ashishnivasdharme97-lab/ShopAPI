@@ -256,24 +256,9 @@ builder.Services.AddScoped<RegisteredDataCleanupService>();
 // ========================================
 // CORS
 // ========================================
-var allowedCorsOrigins = builder.Configuration
-    .GetSection("Cors:AllowedOrigins")
-    .Get<string[]>() ?? Array.Empty<string>();
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("ConfiguredFlutterWebOrigins", policy =>
-    {
-        policy.SetIsOriginAllowed(origin =>
-                allowedCorsOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)
-                || (builder.Environment.IsDevelopment()
-                    && Uri.TryCreate(origin, UriKind.Absolute, out var uri)
-                    && (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-                        || uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))))
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-    });
-});
+builder.Services.AddConfiguredFlutterWebCors(
+    builder.Configuration,
+    builder.Environment);
 
 // ========================================
 // JWT
@@ -474,9 +459,9 @@ app.Use(async (context, next) =>
 // ========================================
 app.UseRouting();
 
-app.UseMiddleware<ApiRouteNotFoundMiddleware>();
+app.UseCors(FlutterWebCorsExtensions.PolicyName);
 
-app.UseCors("ConfiguredFlutterWebOrigins");
+app.UseMiddleware<ApiRouteNotFoundMiddleware>();
 
 app.UseAuthentication();
 
