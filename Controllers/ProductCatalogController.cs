@@ -12,10 +12,14 @@ namespace ShopAPI.Controllers;
 public sealed class ProductCatalogController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IConfiguration _configuration;
 
-    public ProductCatalogController(AppDbContext context)
+    public ProductCatalogController(
+        AppDbContext context,
+        IConfiguration configuration)
     {
         _context = context;
+        _configuration = configuration;
     }
 
     [HttpGet]
@@ -45,6 +49,18 @@ public sealed class ProductCatalogController : ControllerBase
                 item.MarathiName.Contains(term));
         }
 
+        var imageBaseUrl = _configuration["ProductCatalog:ImageBaseUrl"];
+        if (string.IsNullOrWhiteSpace(imageBaseUrl) ||
+            !Uri.TryCreate(imageBaseUrl, UriKind.Absolute, out var imageBaseUri) ||
+            (imageBaseUri.Scheme != Uri.UriSchemeHttps &&
+             imageBaseUri.Scheme != Uri.UriSchemeHttp))
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                message = "Product catalog image host is not configured as an absolute HTTP(S) URL."
+            });
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
         var offset = ((long)page - 1) * pageSize;
         var items = offset > int.MaxValue
@@ -53,12 +69,31 @@ public sealed class ProductCatalogController : ControllerBase
                 .OrderBy(item => item.Id)
                 .Skip((int)offset)
                 .Take(pageSize)
-                .Select(item => new ProductCatalogItemDto(
+                .Select(item => new
+                {
                     item.Id,
                     item.EnglishName,
-                    item.MarathiName))
+                    item.MarathiName,
+                    item.ImagePath
+                })
                 .ToListAsync(cancellationToken);
 
-        return Ok(new ProductCatalogPageDto(page, pageSize, totalCount, items));
+        if (items.Any(item => string.IsNullOrWhiteSpace(item.ImagePath)))
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                message = "A product catalog image path is missing."
+            });
+        }
+
+        var responseItems = items.Select(item => new ProductCatalogItemDto(
+            item.Id,
+            item.EnglishName,
+            item.MarathiName,
+            new Uri(
+                new Uri(imageBaseUri.AbsoluteUri.TrimEnd('/') + "/"),
+                item.ImagePath).AbsoluteUri)).ToList();
+
+        return Ok(new ProductCatalogPageDto(page, pageSize, totalCount, responseItems));
     }
 }

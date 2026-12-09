@@ -14,13 +14,16 @@ namespace ShopAPI.Controllers
     {
         private readonly AppDbContext _context;
         private readonly ILogger<ProductController> _logger;
+        private readonly IConfiguration _configuration;
 
         public ProductController(
             AppDbContext context,
-            ILogger<ProductController> logger)
+            ILogger<ProductController> logger,
+            IConfiguration configuration)
         {
             _context = context;
             _logger = logger;
+            _configuration = configuration;
         }
 
         // Add Product
@@ -139,27 +142,49 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
 
                 string imagePath;
                 string physicalImagePath;
-                try
+                if (item.ProductImage is { Length: > 0 })
                 {
-                    (imagePath, physicalImagePath) = await SaveProductImageAsync(
-                        item.ProductImage,
+                    try
+                    {
+                        (imagePath, physicalImagePath) = await SaveProductImageAsync(
+                            item.ProductImage,
+                            cancellationToken);
+                    }
+                    catch (IOException exception)
+                    {
+                        _logger.LogWarning(exception,
+                            "Could not save product image for bulk item {ItemIndex}.", index);
+                        results.Add(Failure(index, "image_save_failed",
+                            "The product image could not be saved."));
+                        continue;
+                    }
+                    catch (UnauthorizedAccessException exception)
+                    {
+                        _logger.LogWarning(exception,
+                            "Could not save product image for bulk item {ItemIndex}.", index);
+                        results.Add(Failure(index, "image_save_failed",
+                            "The product image could not be saved."));
+                        continue;
+                    }
+                }
+                else
+                {
+                    var catalogItem = await FindCatalogItemAsync(
+                        item.ProductCatalogId,
+                        name,
                         cancellationToken);
-                }
-                catch (IOException exception)
-                {
-                    _logger.LogWarning(exception,
-                        "Could not save product image for bulk item {ItemIndex}.", index);
-                    results.Add(Failure(index, "image_save_failed",
-                        "The product image could not be saved."));
-                    continue;
-                }
-                catch (UnauthorizedAccessException exception)
-                {
-                    _logger.LogWarning(exception,
-                        "Could not save product image for bulk item {ItemIndex}.", index);
-                    results.Add(Failure(index, "image_save_failed",
-                        "The product image could not be saved."));
-                    continue;
+                    var catalogImageUrl = GetCatalogImageUrl(catalogItem);
+                    if (catalogImageUrl is null)
+                    {
+                        results.Add(Failure(
+                            index,
+                            "catalog_image_not_found",
+                            "Upload an image or provide a matching product catalog item."));
+                        continue;
+                    }
+
+                    imagePath = catalogImageUrl;
+                    physicalImagePath = string.Empty;
                 }
 
                 var product = new Product
@@ -211,6 +236,58 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
                 null,
                 errorCode,
                 message);
+        }
+
+        private async Task<ProductCatalogItem?> FindCatalogItemAsync(
+            int? catalogId,
+            string productName,
+            CancellationToken cancellationToken)
+        {
+            if (catalogId is int id)
+            {
+                return await _context.ProductCatalogItems
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+            }
+
+            var catalogItems = await _context.ProductCatalogItems
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+            return catalogItems.FirstOrDefault(item =>
+                string.Equals(
+                    $"{item.EnglishName} ({item.MarathiName})",
+                    productName,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+
+        private string? GetCatalogImageUrl(ProductCatalogItem? catalogItem)
+        {
+            if (catalogItem is null ||
+                string.IsNullOrWhiteSpace(catalogItem.ImagePath) ||
+                catalogItem.ImagePath.StartsWith('/') ||
+                catalogItem.ImagePath.Contains("..", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var imageBaseUrl = _configuration["ProductCatalog:ImageBaseUrl"];
+            if (!Uri.TryCreate(imageBaseUrl, UriKind.Absolute, out var imageBaseUri) ||
+                (imageBaseUri.Scheme != Uri.UriSchemeHttps &&
+                 imageBaseUri.Scheme != Uri.UriSchemeHttp))
+            {
+                return null;
+            }
+
+            return new Uri(
+                new Uri(imageBaseUri.AbsoluteUri.TrimEnd('/') + "/"),
+                catalogItem.ImagePath).AbsoluteUri;
+        }
+
+        private static string GetProductImageUrl(string imagePath)
+        {
+            return Uri.TryCreate(imagePath, UriKind.Absolute, out _)
+                ? imagePath
+                : $"https://shopapi-5amg.onrender.com/{imagePath}";
         }
 
         private async Task<(string ImagePath, string PhysicalPath)> SaveProductImageAsync(
@@ -287,7 +364,7 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
                     Description = x.Description,
                     Price = x.Price,
                     Quantity = x.Quantity,
-                    ProductImage = $"https://shopapi-5amg.onrender.com/{x.ProductImage}",
+                    ProductImage = GetProductImageUrl(x.ProductImage),
                     CategoryName = x.Category.CategoryName
                 })
                 .ToListAsync();

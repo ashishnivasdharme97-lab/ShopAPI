@@ -16,6 +16,7 @@ public sealed class BulkCreateProductItemDto
     public int Quantity { get; set; }
     public int CategoryId { get; set; }
     public IFormFile? ProductImage { get; set; }
+    public int? ProductCatalogId { get; set; }
 }
 
 /// <summary>Result of processing a single product in a bulk create request.</summary>

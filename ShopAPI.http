@@ -443,7 +443,7 @@ Content-Type: multipart/form-data; boundary=bulkProducts
 --bulkProducts
 Content-Disposition: form-data; name="Products[0].ProductName"
 
-Rice
+Rice (तांदूळ)
 --bulkProducts
 Content-Disposition: form-data; name="Products[0].Price"
 
@@ -454,6 +454,10 @@ Content-Disposition: form-data; name="Products[0].Quantity"
 20
 --bulkProducts
 Content-Disposition: form-data; name="Products[0].CategoryId"
+
+1
+--bulkProducts
+Content-Disposition: form-data; name="Products[0].ProductCatalogId"
 
 1
 --bulkProducts
@@ -472,4 +476,8 @@ Content-Disposition: form-data; name="Products[1].Quantity"
 Content-Disposition: form-data; name="Products[1].CategoryId"
 
 1
+--bulkProducts
+Content-Disposition: form-data; name="Products[1].ProductCatalogId"
+
+24
 --bulkProducts--

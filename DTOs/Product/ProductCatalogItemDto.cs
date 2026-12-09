@@ -4,7 +4,8 @@ namespace ShopAPI.DTOs.Product;
 public sealed record ProductCatalogItemDto(
     int Id,
     string EnglishName,
-    string MarathiName);
+    string MarathiName,
+    string ImageUrl);
 
 /// <summary>A paginated page of bilingual product catalog entries.</summary>
 public sealed record ProductCatalogPageDto(

@@ -461,6 +461,13 @@ app.UseRouting();
 
 app.UseCors(FlutterWebCorsExtensions.PolicyName);
 
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+        Path.Combine(app.Environment.ContentRootPath, "wwwroot", "catalog")),
+    RequestPath = "/catalog"
+});
+
 app.UseMiddleware<ApiRouteNotFoundMiddleware>();
 
 app.UseAuthentication();

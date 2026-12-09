@@ -38,6 +38,12 @@ public sealed class FlutterWebCorsTests
             var allowedHeaders = GetHeaderValues(
                 response,
                 "Access-Control-Allow-Headers");
+            var allowedMethods = GetHeaderValues(
+                response,
+                "Access-Control-Allow-Methods");
+            Assert.Contains("GET", allowedMethods, StringComparer.OrdinalIgnoreCase);
+            Assert.Contains("PUT", allowedMethods, StringComparer.OrdinalIgnoreCase);
+            Assert.Contains("DELETE", allowedMethods, StringComparer.OrdinalIgnoreCase);
             Assert.Contains("authorization", allowedHeaders, StringComparer.OrdinalIgnoreCase);
             Assert.Contains("content-type", allowedHeaders, StringComparer.OrdinalIgnoreCase);
             Assert.Contains("x-store-id", allowedHeaders, StringComparer.OrdinalIgnoreCase);

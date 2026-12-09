@@ -80,6 +80,11 @@ public DbSet<SaleItem> SaleItems { get; set; }
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<ProductCatalogItem>()
+                .ToTable(table => table.HasCheckConstraint(
+                    "CK_ProductCatalogItems_ImagePath_NotEmpty",
+                    "\"ImagePath\" <> ''"));
+
+            modelBuilder.Entity<ProductCatalogItem>()
                 .HasData(ProductCatalogSeed.Items);
 
             modelBuilder.Entity<User>()
