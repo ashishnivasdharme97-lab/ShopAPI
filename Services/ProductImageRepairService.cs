@@ -114,22 +114,17 @@ public sealed class ProductImageRepairService
                 : string.Empty;
         }
 
-        if (string.IsNullOrWhiteSpace(product.ProductImage))
-        {
-            return TryFindCatalogPhoto(
-                    product.ProductName,
-                    photoItems,
-                    out var replacementForEmptyPath)
-                ? $"catalog/{replacementForEmptyPath.Id:0000}.jpg"
-                : string.Empty;
-        }
-
         if (Uri.TryCreate(product.ProductImage, UriKind.Absolute, out _))
         {
             return null;
         }
 
-        return string.Empty;
+        return TryFindCatalogPhoto(
+                product.ProductName,
+                photoItems,
+                out var replacementForInvalidPath)
+            ? $"catalog/{replacementForInvalidPath.Id:0000}.jpg"
+            : string.Empty;
     }
 
     private static bool TryFindCatalogPhoto(

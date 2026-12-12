@@ -69,9 +69,9 @@ public sealed class ProductImageStorageAndRepairTests
         var webRoot = Path.Combine(root, "wwwroot");
         var catalogRoot = Path.Combine(webRoot, "catalog");
         Directory.CreateDirectory(catalogRoot);
-        await File.WriteAllBytesAsync(
-            Path.Combine(catalogRoot, "0001.jpg"),
-            [0xff, 0xd8, 0xff]);
+        File.Copy(
+            Path.Combine(GetCatalogAssetsDirectory(), "0001.jpg"),
+            Path.Combine(catalogRoot, "0001.jpg"));
 
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
             "Data Source=:memory:");
@@ -116,6 +116,15 @@ public sealed class ProductImageStorageAndRepairTests
                 CategoryId = category.Id,
                 ProductImage = "https://shopapi-5amg.onrender.com/catalog/0001.svg"
             };
+            var riceWithBareImagePath = new Product
+            {
+                ProductName = "Rice (तांदूळ)",
+                Description = string.Empty,
+                Price = 90,
+                Quantity = 3,
+                CategoryId = category.Id,
+                ProductImage = "/"
+            };
             var chickpeas = new Product
             {
                 ProductName = "Whole Chickpeas (काबुली चणे)",
@@ -134,7 +143,31 @@ public sealed class ProductImageStorageAndRepairTests
                 CategoryId = category.Id,
                 ProductImage = "images/missing.jpg"
             };
-            db.Products.AddRange(rice, chickpeas, unavailableUpload);
+            var laundrySoap = new Product
+            {
+                ProductName = "Laundry Soap (कपडे धुण्याचा साबण)",
+                Description = string.Empty,
+                Price = 20,
+                Quantity = 2,
+                CategoryId = category.Id,
+                ProductImage = "/catalog/0086.svg"
+            };
+            var bathingSoap = new Product
+            {
+                ProductName = "Bathing Soap (अंघोळीचा साबण)",
+                Description = string.Empty,
+                Price = 15,
+                Quantity = 5,
+                CategoryId = category.Id,
+                ProductImage = "/catalog/0089.svg"
+            };
+            db.Products.AddRange(
+                rice,
+                riceWithBareImagePath,
+                chickpeas,
+                unavailableUpload,
+                laundrySoap,
+                bathingSoap);
             await db.SaveChangesAsync();
 
             var service = new ProductImageRepairService(
@@ -144,13 +177,22 @@ public sealed class ProductImageStorageAndRepairTests
 
             var firstReport = await service.RepairAsync();
 
-            Assert.Equal(3, firstReport.UpdatedProductCount);
+            Assert.Equal(6, firstReport.UpdatedProductCount);
             Assert.Equal(
-                new[] { chickpeas.Id, unavailableUpload.Id },
+                new[]
+                {
+                    chickpeas.Id,
+                    unavailableUpload.Id,
+                    laundrySoap.Id,
+                    bathingSoap.Id
+                },
                 firstReport.ProductIdsWithoutPhoto.OrderBy(id => id));
             Assert.Equal("catalog/0001.jpg", rice.ProductImage);
+            Assert.Equal("catalog/0001.jpg", riceWithBareImagePath.ProductImage);
             Assert.Equal(string.Empty, chickpeas.ProductImage);
             Assert.Equal(string.Empty, unavailableUpload.ProductImage);
+            Assert.Equal(string.Empty, laundrySoap.ProductImage);
+            Assert.Equal(string.Empty, bathingSoap.ProductImage);
             Assert.Equal(100m, rice.Price);
             Assert.Equal(7, rice.Quantity);
             Assert.Equal(category.Id, rice.CategoryId);
@@ -178,6 +220,9 @@ public sealed class ProductImageStorageAndRepairTests
             await File.WriteAllBytesAsync(
                 Path.Combine(root, "test.jpg"),
                 [0xff, 0xd8, 0xff]);
+            var catalogRoot = GetCatalogAssetsDirectory();
+            var catalogPhoto = await File.ReadAllBytesAsync(
+                Path.Combine(catalogRoot, "0001.jpg"));
 
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
@@ -188,7 +233,8 @@ public sealed class ProductImageStorageAndRepairTests
             await using var app = builder.Build();
             app.UseRouting();
             app.UseWhen(
-                context => context.Request.Path.StartsWithSegments("/images"),
+                context => context.Request.Path.StartsWithSegments("/images") ||
+                           context.Request.Path.StartsWithSegments("/catalog"),
                 branch => branch.UseCors(
                     FlutterWebCorsExtensions.PublicImageFilesPolicyName));
             app.UseStaticFiles(new StaticFileOptions
@@ -196,32 +242,74 @@ public sealed class ProductImageStorageAndRepairTests
                 FileProvider = new PhysicalFileProvider(root),
                 RequestPath = "/images"
             });
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(catalogRoot),
+                RequestPath = "/catalog"
+            });
             await app.StartAsync();
 
             using var client = app.GetTestClient();
-            using var request = new HttpRequestMessage(
-                HttpMethod.Get,
-                "/images/test.jpg");
-            request.Headers.Add("Origin", "https://flutter.example");
+            await AssertImageResponseAsync(
+                client,
+                "/images/test.jpg",
+                [0xff, 0xd8, 0xff]);
+            await AssertImageResponseAsync(
+                client,
+                "/catalog/0001.jpg",
+                catalogPhoto);
+            foreach (var catalogId in new[] { 86, 89 })
+            {
+                using var missingPhoto = await client.GetAsync(
+                    $"/catalog/{catalogId:0000}.jpg");
+                Assert.Equal(HttpStatusCode.NotFound, missingPhoto.StatusCode);
 
-            using var response = await client.SendAsync(request);
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Equal(
-                "image/jpeg",
-                response.Content.Headers.ContentType?.MediaType);
-            Assert.Equal(
-                "*",
-                Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
-            Assert.Equal(
-                new byte[] { 0xff, 0xd8, 0xff },
-                await response.Content.ReadAsByteArrayAsync());
+                using var illustration = await client.GetAsync(
+                    $"/catalog/{catalogId:0000}.svg");
+                Assert.Equal(HttpStatusCode.OK, illustration.StatusCode);
+                Assert.Equal(
+                    "image/svg+xml",
+                    illustration.Content.Headers.ContentType?.MediaType);
+            }
         }
         finally
         {
             Directory.Delete(root, recursive: true);
         }
     }
+
+    private static async Task AssertImageResponseAsync(
+        HttpClient client,
+        string path,
+        byte[] expectedContent)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Origin", "https://flutter.example");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            "image/jpeg",
+            response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(
+            "*",
+            Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.Equal(
+            expectedContent,
+            await response.Content.ReadAsByteArrayAsync());
+    }
+
+    private static string GetCatalogAssetsDirectory() =>
+        Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "..",
+            "..",
+            "..",
+            "..",
+            "..",
+            "wwwroot",
+            "catalog"));
 
     private static ProductImageStorage CreateStorage(
         string webRoot,
