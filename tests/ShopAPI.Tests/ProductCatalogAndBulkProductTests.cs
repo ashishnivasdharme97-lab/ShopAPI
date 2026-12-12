@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
@@ -94,15 +95,40 @@ public sealed class ProductCatalogAndBulkProductTests
             .Distinct(StringComparer.Ordinal)
             .Count());
         var assetsDirectory = GetCatalogAssetsDirectory();
+        var photoHashes = new List<string>();
         Assert.All(items, item =>
         {
             var imageUrl = item.GetProperty("imageUrl").GetString();
             Assert.True(Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri));
-            Assert.Equal(".svg", Path.GetExtension(uri!.AbsolutePath));
+            var extension = Path.GetExtension(uri!.AbsolutePath);
+            Assert.Contains(extension, new[] { ".jpg", ".svg" });
             var id = item.GetProperty("id").GetInt32();
-            Assert.EndsWith($"/{id:0000}.svg", uri.AbsolutePath);
-            Assert.True(File.Exists(Path.Combine(assetsDirectory, $"{id:0000}.svg")));
+            Assert.EndsWith($"/{id:0000}{extension}", uri.AbsolutePath);
+            Assert.True(File.Exists(Path.Combine(assetsDirectory, $"{id:0000}{extension}")));
+
+            if (extension == ".jpg")
+            {
+                var imageBytes = File.ReadAllBytes(Path.Combine(
+                    assetsDirectory,
+                    $"{id:0000}.jpg"));
+                photoHashes.Add(Convert.ToHexString(SHA256.HashData(imageBytes)));
+                Assert.False(string.IsNullOrWhiteSpace(
+                    item.GetProperty("imageAttribution").GetString()));
+                var licenseUrl = item.GetProperty("imageLicenseUrl").GetString();
+                if (!string.IsNullOrWhiteSpace(licenseUrl))
+                {
+                    Assert.True(Uri.TryCreate(licenseUrl, UriKind.Absolute, out _));
+                }
+                Assert.True(Uri.TryCreate(
+                    item.GetProperty("imageSourceUrl").GetString(),
+                    UriKind.Absolute,
+                    out _));
+            }
         });
+        Assert.NotEmpty(photoHashes);
+        Assert.Equal(
+            photoHashes.Count,
+            photoHashes.Distinct(StringComparer.Ordinal).Count());
 
         using var secondPage = await SendAsync(
             client,
@@ -137,6 +163,10 @@ public sealed class ProductCatalogAndBulkProductTests
         using var imageResponse = await client.GetAsync("/catalog/0001.svg");
         Assert.Equal(HttpStatusCode.OK, imageResponse.StatusCode);
         Assert.Equal("image/svg+xml", imageResponse.Content.Headers.ContentType?.MediaType);
+
+        using var photoResponse = await client.GetAsync("/catalog/0001.jpg");
+        Assert.Equal(HttpStatusCode.OK, photoResponse.StatusCode);
+        Assert.Equal("image/jpeg", photoResponse.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
@@ -245,12 +275,12 @@ public sealed class ProductCatalogAndBulkProductTests
             var noImageProduct = await db.Products.SingleAsync(
                 product => product.Id == firstProductId);
             Assert.Equal(
-                "https://shopapi-5amg.onrender.com/catalog/0001.svg",
+                "https://shopapi-5amg.onrender.com/catalog/0001.jpg",
                 noImageProduct.ProductImage);
             var catalogIdProduct = await db.Products.SingleAsync(
                 product => product.Id == results[5].GetProperty("productId").GetInt32());
             Assert.Equal(
-                "https://shopapi-5amg.onrender.com/catalog/0029.svg",
+                "https://shopapi-5amg.onrender.com/catalog/0029.jpg",
                 catalogIdProduct.ProductImage);
 
             var uploadedProduct = await db.Products.SingleAsync(

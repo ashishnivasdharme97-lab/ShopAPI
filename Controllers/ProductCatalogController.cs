@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ShopAPI.Data;
 using ShopAPI.DTOs.Product;
+using ShopAPI.Models;
 
 namespace ShopAPI.Controllers;
 
@@ -86,13 +87,23 @@ public sealed class ProductCatalogController : ControllerBase
             });
         }
 
-        var responseItems = items.Select(item => new ProductCatalogItemDto(
-            item.Id,
-            item.EnglishName,
-            item.MarathiName,
-            new Uri(
-                new Uri(imageBaseUri.AbsoluteUri.TrimEnd('/') + "/"),
-                item.ImagePath).AbsoluteUri)).ToList();
+        var responseItems = items.Select(item =>
+        {
+            ProductCatalogPhotoCredits.TryGet(item.Id, out var photoCredit);
+            var licenseUrl = photoCredit?.LicenseUrl;
+            return new ProductCatalogItemDto(
+                item.Id,
+                item.EnglishName,
+                item.MarathiName,
+                new Uri(
+                    new Uri(imageBaseUri.AbsoluteUri.TrimEnd('/') + "/"),
+                    item.ImagePath).AbsoluteUri,
+                photoCredit?.Attribution,
+                string.IsNullOrWhiteSpace(licenseUrl)
+                    ? null
+                    : licenseUrl,
+                photoCredit?.SourceUrl);
+        }).ToList();
 
         return Ok(new ProductCatalogPageDto(page, pageSize, totalCount, responseItems));
     }

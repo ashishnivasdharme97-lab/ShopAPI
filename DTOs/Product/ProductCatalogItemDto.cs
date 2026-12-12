@@ -5,7 +5,10 @@ public sealed record ProductCatalogItemDto(
     int Id,
     string EnglishName,
     string MarathiName,
-    string ImageUrl);
+    string ImageUrl,
+    string? ImageAttribution,
+    string? ImageLicenseUrl,
+    string? ImageSourceUrl);
 
 /// <summary>A paginated page of bilingual product catalog entries.</summary>
 public sealed record ProductCatalogPageDto(

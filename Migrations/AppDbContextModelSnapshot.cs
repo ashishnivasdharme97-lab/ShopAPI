@@ -375,21 +375,21 @@ namespace ShopAPI.Migrations
                         {
                             Id = 1,
                             EnglishName = "Rice",
-                            ImagePath = "catalog/0001.svg",
+                            ImagePath = "catalog/0001.jpg",
                             MarathiName = "तांदूळ"
                         },
                         new
                         {
                             Id = 2,
                             EnglishName = "Wheat Flour (Atta)",
-                            ImagePath = "catalog/0002.svg",
+                            ImagePath = "catalog/0002.jpg",
                             MarathiName = "गव्हाचे पीठ (आटा)"
                         },
                         new
                         {
                             Id = 3,
                             EnglishName = "Refined Flour (Maida)",
-                            ImagePath = "catalog/0003.svg",
+                            ImagePath = "catalog/0003.jpg",
                             MarathiName = "मैदा"
                         },
                         new
@@ -410,14 +410,14 @@ namespace ShopAPI.Migrations
                         {
                             Id = 6,
                             EnglishName = "Flattened Rice (Poha)",
-                            ImagePath = "catalog/0006.svg",
+                            ImagePath = "catalog/0006.jpg",
                             MarathiName = "पोहे"
                         },
                         new
                         {
                             Id = 7,
                             EnglishName = "Sago (Sabudana)",
-                            ImagePath = "catalog/0007.svg",
+                            ImagePath = "catalog/0007.jpg",
                             MarathiName = "साबुदाणा"
                         },
                         new
@@ -438,42 +438,42 @@ namespace ShopAPI.Migrations
                         {
                             Id = 10,
                             EnglishName = "Maize Flour",
-                            ImagePath = "catalog/0010.svg",
+                            ImagePath = "catalog/0010.jpg",
                             MarathiName = "मक्याचे पीठ"
                         },
                         new
                         {
                             Id = 11,
                             EnglishName = "Toor Dal",
-                            ImagePath = "catalog/0011.svg",
+                            ImagePath = "catalog/0011.jpg",
                             MarathiName = "तूर डाळ"
                         },
                         new
                         {
                             Id = 12,
                             EnglishName = "Moong Dal",
-                            ImagePath = "catalog/0012.svg",
+                            ImagePath = "catalog/0012.jpg",
                             MarathiName = "मूग डाळ"
                         },
                         new
                         {
                             Id = 13,
                             EnglishName = "Masoor Dal",
-                            ImagePath = "catalog/0013.svg",
+                            ImagePath = "catalog/0013.jpg",
                             MarathiName = "मसूर डाळ"
                         },
                         new
                         {
                             Id = 14,
                             EnglishName = "Chana Dal",
-                            ImagePath = "catalog/0014.svg",
+                            ImagePath = "catalog/0014.jpg",
                             MarathiName = "हरभरा डाळ"
                         },
                         new
                         {
                             Id = 15,
                             EnglishName = "Urad Dal",
-                            ImagePath = "catalog/0015.svg",
+                            ImagePath = "catalog/0015.jpg",
                             MarathiName = "उडीद डाळ"
                         },
                         new
@@ -494,140 +494,140 @@ namespace ShopAPI.Migrations
                         {
                             Id = 18,
                             EnglishName = "Kidney Beans",
-                            ImagePath = "catalog/0018.svg",
+                            ImagePath = "catalog/0018.jpg",
                             MarathiName = "राजमा"
                         },
                         new
                         {
                             Id = 19,
                             EnglishName = "Green Peas",
-                            ImagePath = "catalog/0019.svg",
+                            ImagePath = "catalog/0019.jpg",
                             MarathiName = "हिरवे वाटाणे"
                         },
                         new
                         {
                             Id = 20,
                             EnglishName = "Groundnuts",
-                            ImagePath = "catalog/0020.svg",
+                            ImagePath = "catalog/0020.jpg",
                             MarathiName = "शेंगदाणे"
                         },
                         new
                         {
                             Id = 21,
                             EnglishName = "Sugar",
-                            ImagePath = "catalog/0021.svg",
+                            ImagePath = "catalog/0021.jpg",
                             MarathiName = "साखर"
                         },
                         new
                         {
                             Id = 22,
                             EnglishName = "Jaggery",
-                            ImagePath = "catalog/0022.svg",
+                            ImagePath = "catalog/0022.jpg",
                             MarathiName = "गूळ"
                         },
                         new
                         {
                             Id = 23,
                             EnglishName = "Salt",
-                            ImagePath = "catalog/0023.svg",
+                            ImagePath = "catalog/0023.jpg",
                             MarathiName = "मीठ"
                         },
                         new
                         {
                             Id = 24,
                             EnglishName = "Tea",
-                            ImagePath = "catalog/0024.svg",
+                            ImagePath = "catalog/0024.jpg",
                             MarathiName = "चहा"
                         },
                         new
                         {
                             Id = 25,
                             EnglishName = "Coffee",
-                            ImagePath = "catalog/0025.svg",
+                            ImagePath = "catalog/0025.jpg",
                             MarathiName = "कॉफी"
                         },
                         new
                         {
                             Id = 26,
                             EnglishName = "Cooking Oil",
-                            ImagePath = "catalog/0026.svg",
+                            ImagePath = "catalog/0026.jpg",
                             MarathiName = "खाद्यतेल"
                         },
                         new
                         {
                             Id = 27,
                             EnglishName = "Ghee",
-                            ImagePath = "catalog/0027.svg",
+                            ImagePath = "catalog/0027.jpg",
                             MarathiName = "तूप"
                         },
                         new
                         {
                             Id = 28,
                             EnglishName = "Butter",
-                            ImagePath = "catalog/0028.svg",
+                            ImagePath = "catalog/0028.jpg",
                             MarathiName = "लोणी"
                         },
                         new
                         {
                             Id = 29,
                             EnglishName = "Milk",
-                            ImagePath = "catalog/0029.svg",
+                            ImagePath = "catalog/0029.jpg",
                             MarathiName = "दूध"
                         },
                         new
                         {
                             Id = 30,
                             EnglishName = "Curd",
-                            ImagePath = "catalog/0030.svg",
+                            ImagePath = "catalog/0030.jpg",
                             MarathiName = "दही"
                         },
                         new
                         {
                             Id = 31,
                             EnglishName = "Paneer",
-                            ImagePath = "catalog/0031.svg",
+                            ImagePath = "catalog/0031.jpg",
                             MarathiName = "पनीर"
                         },
                         new
                         {
                             Id = 32,
                             EnglishName = "Cheese",
-                            ImagePath = "catalog/0032.svg",
+                            ImagePath = "catalog/0032.jpg",
                             MarathiName = "चीज"
                         },
                         new
                         {
                             Id = 33,
                             EnglishName = "Buttermilk",
-                            ImagePath = "catalog/0033.svg",
+                            ImagePath = "catalog/0033.jpg",
                             MarathiName = "ताक"
                         },
                         new
                         {
                             Id = 34,
                             EnglishName = "Eggs",
-                            ImagePath = "catalog/0034.svg",
+                            ImagePath = "catalog/0034.jpg",
                             MarathiName = "अंडी"
                         },
                         new
                         {
                             Id = 35,
                             EnglishName = "Bread",
-                            ImagePath = "catalog/0035.svg",
+                            ImagePath = "catalog/0035.jpg",
                             MarathiName = "ब्रेड"
                         },
                         new
                         {
                             Id = 36,
                             EnglishName = "Biscuits",
-                            ImagePath = "catalog/0036.svg",
+                            ImagePath = "catalog/0036.jpg",
                             MarathiName = "बिस्किटे"
                         },
                         new
                         {
                             Id = 37,
                             EnglishName = "Rusk",
-                            ImagePath = "catalog/0037.svg",
+                            ImagePath = "catalog/0037.jpg",
                             MarathiName = "टोस्ट"
                         },
                         new
@@ -641,63 +641,63 @@ namespace ShopAPI.Migrations
                         {
                             Id = 39,
                             EnglishName = "Pasta",
-                            ImagePath = "catalog/0039.svg",
+                            ImagePath = "catalog/0039.jpg",
                             MarathiName = "पास्ता"
                         },
                         new
                         {
                             Id = 40,
                             EnglishName = "Vermicelli",
-                            ImagePath = "catalog/0040.svg",
+                            ImagePath = "catalog/0040.jpg",
                             MarathiName = "शेवया"
                         },
                         new
                         {
                             Id = 41,
                             EnglishName = "Turmeric Powder",
-                            ImagePath = "catalog/0041.svg",
+                            ImagePath = "catalog/0041.jpg",
                             MarathiName = "हळद पावडर"
                         },
                         new
                         {
                             Id = 42,
                             EnglishName = "Red Chili Powder",
-                            ImagePath = "catalog/0042.svg",
+                            ImagePath = "catalog/0042.jpg",
                             MarathiName = "लाल तिखट"
                         },
                         new
                         {
                             Id = 43,
                             EnglishName = "Coriander Powder",
-                            ImagePath = "catalog/0043.svg",
+                            ImagePath = "catalog/0043.jpg",
                             MarathiName = "धणे पावडर"
                         },
                         new
                         {
                             Id = 44,
                             EnglishName = "Cumin Seeds",
-                            ImagePath = "catalog/0044.svg",
+                            ImagePath = "catalog/0044.jpg",
                             MarathiName = "जिरे"
                         },
                         new
                         {
                             Id = 45,
                             EnglishName = "Mustard Seeds",
-                            ImagePath = "catalog/0045.svg",
+                            ImagePath = "catalog/0045.jpg",
                             MarathiName = "मोहरी"
                         },
                         new
                         {
                             Id = 46,
                             EnglishName = "Coriander Seeds",
-                            ImagePath = "catalog/0046.svg",
+                            ImagePath = "catalog/0046.jpg",
                             MarathiName = "धणे"
                         },
                         new
                         {
                             Id = 47,
                             EnglishName = "Black Pepper",
-                            ImagePath = "catalog/0047.svg",
+                            ImagePath = "catalog/0047.jpg",
                             MarathiName = "काळी मिरी"
                         },
                         new
@@ -711,35 +711,35 @@ namespace ShopAPI.Migrations
                         {
                             Id = 49,
                             EnglishName = "Cloves",
-                            ImagePath = "catalog/0049.svg",
+                            ImagePath = "catalog/0049.jpg",
                             MarathiName = "लवंग"
                         },
                         new
                         {
                             Id = 50,
                             EnglishName = "Cinnamon",
-                            ImagePath = "catalog/0050.svg",
+                            ImagePath = "catalog/0050.jpg",
                             MarathiName = "दालचिनी"
                         },
                         new
                         {
                             Id = 51,
                             EnglishName = "Garam Masala",
-                            ImagePath = "catalog/0051.svg",
+                            ImagePath = "catalog/0051.jpg",
                             MarathiName = "गरम मसाला"
                         },
                         new
                         {
                             Id = 52,
                             EnglishName = "Asafoetida (Hing)",
-                            ImagePath = "catalog/0052.svg",
+                            ImagePath = "catalog/0052.jpg",
                             MarathiName = "हिंग"
                         },
                         new
                         {
                             Id = 53,
                             EnglishName = "Fenugreek Seeds",
-                            ImagePath = "catalog/0053.svg",
+                            ImagePath = "catalog/0053.jpg",
                             MarathiName = "मेथी दाणे"
                         },
                         new
@@ -753,140 +753,140 @@ namespace ShopAPI.Migrations
                         {
                             Id = 55,
                             EnglishName = "Dry Coconut",
-                            ImagePath = "catalog/0055.svg",
+                            ImagePath = "catalog/0055.jpg",
                             MarathiName = "सुके खोबरे"
                         },
                         new
                         {
                             Id = 56,
                             EnglishName = "Onion",
-                            ImagePath = "catalog/0056.svg",
+                            ImagePath = "catalog/0056.jpg",
                             MarathiName = "कांदा"
                         },
                         new
                         {
                             Id = 57,
                             EnglishName = "Potato",
-                            ImagePath = "catalog/0057.svg",
+                            ImagePath = "catalog/0057.jpg",
                             MarathiName = "बटाटा"
                         },
                         new
                         {
                             Id = 58,
                             EnglishName = "Tomato",
-                            ImagePath = "catalog/0058.svg",
+                            ImagePath = "catalog/0058.jpg",
                             MarathiName = "टोमॅटो"
                         },
                         new
                         {
                             Id = 59,
                             EnglishName = "Garlic",
-                            ImagePath = "catalog/0059.svg",
+                            ImagePath = "catalog/0059.jpg",
                             MarathiName = "लसूण"
                         },
                         new
                         {
                             Id = 60,
                             EnglishName = "Ginger",
-                            ImagePath = "catalog/0060.svg",
+                            ImagePath = "catalog/0060.jpg",
                             MarathiName = "आले"
                         },
                         new
                         {
                             Id = 61,
                             EnglishName = "Green Chili",
-                            ImagePath = "catalog/0061.svg",
+                            ImagePath = "catalog/0061.jpg",
                             MarathiName = "हिरवी मिरची"
                         },
                         new
                         {
                             Id = 62,
                             EnglishName = "Lemon",
-                            ImagePath = "catalog/0062.svg",
+                            ImagePath = "catalog/0062.jpg",
                             MarathiName = "लिंबू"
                         },
                         new
                         {
                             Id = 63,
                             EnglishName = "Coriander Leaves",
-                            ImagePath = "catalog/0063.svg",
+                            ImagePath = "catalog/0063.jpg",
                             MarathiName = "कोथिंबीर"
                         },
                         new
                         {
                             Id = 64,
                             EnglishName = "Peanuts",
-                            ImagePath = "catalog/0064.svg",
+                            ImagePath = "catalog/0064.jpg",
                             MarathiName = "भुईमूग"
                         },
                         new
                         {
                             Id = 65,
                             EnglishName = "Cashews",
-                            ImagePath = "catalog/0065.svg",
+                            ImagePath = "catalog/0065.jpg",
                             MarathiName = "काजू"
                         },
                         new
                         {
                             Id = 66,
                             EnglishName = "Almonds",
-                            ImagePath = "catalog/0066.svg",
+                            ImagePath = "catalog/0066.jpg",
                             MarathiName = "बदाम"
                         },
                         new
                         {
                             Id = 67,
                             EnglishName = "Raisins",
-                            ImagePath = "catalog/0067.svg",
+                            ImagePath = "catalog/0067.jpg",
                             MarathiName = "मनुका"
                         },
                         new
                         {
                             Id = 68,
                             EnglishName = "Dates",
-                            ImagePath = "catalog/0068.svg",
+                            ImagePath = "catalog/0068.jpg",
                             MarathiName = "खजूर"
                         },
                         new
                         {
                             Id = 69,
                             EnglishName = "Coconut",
-                            ImagePath = "catalog/0069.svg",
+                            ImagePath = "catalog/0069.jpg",
                             MarathiName = "नारळ"
                         },
                         new
                         {
                             Id = 70,
                             EnglishName = "Honey",
-                            ImagePath = "catalog/0070.svg",
+                            ImagePath = "catalog/0070.jpg",
                             MarathiName = "मध"
                         },
                         new
                         {
                             Id = 71,
                             EnglishName = "Pickle",
-                            ImagePath = "catalog/0071.svg",
+                            ImagePath = "catalog/0071.jpg",
                             MarathiName = "लोणचे"
                         },
                         new
                         {
                             Id = 72,
                             EnglishName = "Papad",
-                            ImagePath = "catalog/0072.svg",
+                            ImagePath = "catalog/0072.jpg",
                             MarathiName = "पापड"
                         },
                         new
                         {
                             Id = 73,
                             EnglishName = "Ketchup",
-                            ImagePath = "catalog/0073.svg",
+                            ImagePath = "catalog/0073.jpg",
                             MarathiName = "टोमॅटो सॉस"
                         },
                         new
                         {
                             Id = 74,
                             EnglishName = "Jam",
-                            ImagePath = "catalog/0074.svg",
+                            ImagePath = "catalog/0074.jpg",
                             MarathiName = "जॅम"
                         },
                         new

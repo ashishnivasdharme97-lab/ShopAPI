@@ -218,7 +218,10 @@ internal static class ProductCatalogSeed
     {
         foreach (var item in Items)
         {
-            item.ImagePath = $"catalog/{item.Id:0000}.svg";
+            var extension = ProductCatalogPhotoCredits.TryGet(item.Id, out _)
+                ? "jpg"
+                : "svg";
+            item.ImagePath = $"catalog/{item.Id:0000}.{extension}";
         }
     }
 }
