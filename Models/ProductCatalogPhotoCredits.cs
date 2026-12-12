@@ -69,11 +69,8 @@ internal static class ProductCatalogPhotoCredits
       [66] = new("Photo by Ivar Leidus - CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg"),
       [67] = new("Photo by Paweł Kuźniar ( Jojo_1 , Jojo ) - CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Raisins_01.jpg"),
       [68] = new("Photo by Ivar Leidus - CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Mazafati_dates_-_whole,_halved_and_seed.jpg"),
-      [69] = new("Photo by Challiyan - CC BY 3.0", "https://creativecommons.org/licenses/by/3.0", "https://commons.wikimedia.org/wiki/File:Coconut_trees_along_salty_inland_water.jpg"),
-      [70] = new("Photo by John Severns ( Severnjc ) - Public domain", "", "https://commons.wikimedia.org/wiki/File:European_honey_bee_extracts_nectar.jpg"),
       [71] = new("Photo by Challinor, Taylor, and Company - CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "https://commons.wikimedia.org/wiki/File:Pickle_jar_MET_DP227015.jpg"),
       [72] = new("Photo by Navaneeth Krishnan S - CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Papad_(roasted).jpg"),
-      [73] = new("Photo by Kritzolina - CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:French_Fries_with_Ketchup_02.jpg"),
       [74] = new("Photo by 毒島みるく - CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "https://commons.wikimedia.org/wiki/File:Fruits_jam_variants.jpg"),
         };
 

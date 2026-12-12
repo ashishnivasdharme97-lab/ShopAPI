@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopAPI.Data;
 using ShopAPI.DTOs.Product;
 using ShopAPI.Models;
+using ShopAPI.Services;
 
 namespace ShopAPI.Controllers
 {
@@ -15,74 +16,81 @@ namespace ShopAPI.Controllers
         private readonly AppDbContext _context;
         private readonly ILogger<ProductController> _logger;
         private readonly IConfiguration _configuration;
+        private readonly ProductImageStorage _imageStorage;
 
         public ProductController(
             AppDbContext context,
             ILogger<ProductController> logger,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            ProductImageStorage imageStorage)
         {
             _context = context;
             _logger = logger;
             _configuration = configuration;
+            _imageStorage = imageStorage;
         }
 
         // Add Product
 
 
-[HttpPost]
-[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
-public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
-{
-    try
-    {
-        if (!await _context.Categories.AnyAsync(category => category.Id == dto.CategoryId))
+        [HttpPost]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Add(
+            [FromForm] CreateProductDto dto,
+            CancellationToken cancellationToken)
         {
-            return BadRequest(new { message = "Category was not found in this store." });
-        }
-
-        if (!Directory.Exists("wwwroot/images"))
-        {
-            Directory.CreateDirectory("wwwroot/images");
-        }
-
-        string imagePath = "";
-
-        if (dto.ProductImage != null)
-        {
-            var fileName = Guid.NewGuid() +
-                           Path.GetExtension(dto.ProductImage.FileName);
-
-            var path = Path.Combine("wwwroot/images", fileName);
-
-            using (var stream = new FileStream(path, FileMode.Create))
+            try
             {
-                await dto.ProductImage.CopyToAsync(stream);
+                if (!await _context.Categories.AnyAsync(
+                        category => category.Id == dto.CategoryId,
+                        cancellationToken))
+                {
+                    return BadRequest(new { message = "Category was not found in this store." });
+                }
+
+                var imagePath = string.Empty;
+                if (dto.ProductImage is { Length: > 0 })
+                {
+                    imagePath = (await _imageStorage.SaveAsync(
+                        dto.ProductImage,
+                        cancellationToken)).RelativePath;
+                }
+
+                var product = new Product
+                {
+                    ProductName = dto.ProductName,
+                    Description = dto.Description,
+                    Price = dto.Price,
+                    Quantity = dto.Quantity,
+                    CategoryId = dto.CategoryId,
+                    ProductImage = imagePath,
+                    CreatedDate = DateTime.UtcNow
+                };
+
+                _context.Products.Add(product);
+                await _context.SaveChangesAsync(cancellationToken);
+
+                return Ok(product);
             }
-
-            imagePath = "images/" + fileName;
+            catch (InvalidDataException exception)
+            {
+                return BadRequest(new { message = exception.Message });
+            }
+            catch (IOException exception)
+            {
+                _logger.LogError(exception, "Could not save product image.");
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new { message = "The product image could not be stored." });
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                _logger.LogError(exception, "Could not access product image storage.");
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new { message = "The product image could not be stored." });
+            }
         }
-
-        var product = new Product
-        {
-            ProductName = dto.ProductName,
-            Description = dto.Description,
-            Price = dto.Price,
-            Quantity = dto.Quantity,
-            CategoryId = dto.CategoryId,
-            ProductImage = imagePath,
-            CreatedDate = DateTime.UtcNow
-        };
-
-        _context.Products.Add(product);
-        await _context.SaveChangesAsync();
-
-        return Ok(product);
-    }
-    catch (Exception ex)
-    {
-    return BadRequest(ex.ToString());
-    }
-}
         [HttpPost("bulk")]
         [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
         [ProducesResponseType<BulkCreateProductsResponse>(StatusCodes.Status200OK)]
@@ -146,9 +154,17 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
                 {
                     try
                     {
-                        (imagePath, physicalImagePath) = await SaveProductImageAsync(
+                        var storedImage = await _imageStorage.SaveAsync(
                             item.ProductImage,
                             cancellationToken);
+                        imagePath = storedImage.RelativePath;
+                        physicalImagePath = storedImage.PhysicalPath;
+                    }
+                    catch (InvalidDataException exception)
+                    {
+                        results.Add(Failure(index, "invalid_product_image",
+                            exception.Message));
+                        continue;
                     }
                     catch (IOException exception)
                     {
@@ -283,48 +299,55 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
                 catalogItem.ImagePath).AbsoluteUri;
         }
 
-        private static string GetProductImageUrl(string imagePath)
+        private string GetProductImageUrl(string? imagePath)
         {
-            return Uri.TryCreate(imagePath, UriKind.Absolute, out _)
-                ? imagePath
-                : $"https://shopapi-5amg.onrender.com/{imagePath}";
+            if (string.IsNullOrWhiteSpace(imagePath))
+            {
+                return string.Empty;
+            }
+
+            if (_imageStorage.TryGetCatalogImageFileName(
+                    imagePath,
+                    out var catalogId,
+                    out var catalogExtension))
+            {
+                if (catalogExtension != ".svg" &&
+                    _imageStorage.HasVerifiedCatalogPhoto(catalogId))
+                {
+                    return BuildPublicImageUrl($"catalog/{catalogId:0000}.jpg");
+                }
+
+                return string.Empty;
+            }
+
+            if (_imageStorage.TryGetStoredImageFileName(imagePath, out var fileName))
+            {
+                return _imageStorage.StoredImageExists(fileName)
+                    ? BuildPublicImageUrl($"images/{fileName}")
+                    : string.Empty;
+            }
+
+            return Uri.TryCreate(imagePath, UriKind.Absolute, out var externalUri)
+                ? externalUri.AbsoluteUri
+                : string.Empty;
         }
 
-        private async Task<(string ImagePath, string PhysicalPath)> SaveProductImageAsync(
-            IFormFile? image,
-            CancellationToken cancellationToken)
+        private string BuildPublicImageUrl(string relativePath)
         {
-            if (image is null || image.Length == 0)
+            var configuredBaseUrl =
+                _configuration["ProductImages:PublicBaseUrl"] ??
+                _configuration["ProductCatalog:ImageBaseUrl"];
+
+            if (!Uri.TryCreate(configuredBaseUrl, UriKind.Absolute, out var baseUri) ||
+                (baseUri.Scheme != Uri.UriSchemeHttps &&
+                 baseUri.Scheme != Uri.UriSchemeHttp))
             {
-                return (string.Empty, string.Empty);
+                baseUri = new Uri($"{Request.Scheme}://{Request.Host}/");
             }
 
-            var folderPath = Path.Combine("wwwroot", "images");
-            Directory.CreateDirectory(folderPath);
-
-            var fileName = Guid.NewGuid() + Path.GetExtension(image.FileName);
-            var physicalPath = Path.Combine(folderPath, fileName);
-            try
-            {
-                await using var stream = new FileStream(
-                    physicalPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None);
-                await image.CopyToAsync(stream, cancellationToken);
-            }
-            catch (IOException)
-            {
-                TryDeleteProductImage(physicalPath, -1);
-                throw;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                TryDeleteProductImage(physicalPath, -1);
-                throw;
-            }
-
-            return ("images/" + fileName, physicalPath);
+            return new Uri(
+                new Uri(baseUri.AbsoluteUri.TrimEnd('/') + "/"),
+                relativePath).AbsoluteUri;
         }
 
         private void TryDeleteProductImage(string physicalPath, int itemIndex)
@@ -356,6 +379,7 @@ public async Task<IActionResult> Add([FromForm] CreateProductDto dto)
         public async Task<IActionResult> Get()
         {
             var data = await _context.Products
+                .AsNoTracking()
                 .Include(x => x.Category)
                 .Select(x => new ProductResponseDto
                 {
@@ -390,24 +414,36 @@ public async Task<IActionResult> GetLowStockProducts()
     return Ok(products);
 }
         [HttpGet("category/{categoryId}")]
-public IActionResult GetProductsByCategory(int categoryId)
-{
-    var products = _context.Products
-        .Where(x => x.CategoryId == categoryId)
-        .Select(x => new
+        public IActionResult GetProductsByCategory(int categoryId)
         {
-            x.Id,
-            x.ProductName,
-            x.Description,
-            x.Price,
-            x.Quantity,
-            x.ProductImage,
-            x.CategoryId,
-            CategoryName = x.Category.CategoryName
-        })
-        .ToList();
+            var products = _context.Products
+                .AsNoTracking()
+                .Where(x => x.CategoryId == categoryId)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.ProductName,
+                    x.Description,
+                    x.Price,
+                    x.Quantity,
+                    x.ProductImage,
+                    x.CategoryId,
+                    CategoryName = x.Category.CategoryName
+                })
+                .ToList()
+                .Select(product => new
+                {
+                    product.Id,
+                    product.ProductName,
+                    product.Description,
+                    product.Price,
+                    product.Quantity,
+                    ProductImage = GetProductImageUrl(product.ProductImage),
+                    product.CategoryId,
+                    product.CategoryName
+                });
 
-    return Ok(products);
-}
+            return Ok(products);
+        }
     }
 }

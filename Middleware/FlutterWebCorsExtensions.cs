@@ -3,6 +3,7 @@ namespace ShopAPI.Middleware;
 public static class FlutterWebCorsExtensions
 {
     public const string PolicyName = "ConfiguredFlutterWebOrigins";
+    public const string PublicImageFilesPolicyName = "PublicProductImageFiles";
 
     public static IServiceCollection AddConfiguredFlutterWebCors(
         this IServiceCollection services,
@@ -24,6 +25,13 @@ public static class FlutterWebCorsExtensions
                         || IsDevelopmentLocalOrigin(origin, environment.IsDevelopment()))
                     .WithHeaders("Authorization", "Content-Type", "X-Store-Id")
                     .WithMethods("GET", "POST", "PUT", "DELETE");
+            });
+
+            options.AddPolicy(PublicImageFilesPolicyName, policy =>
+            {
+                policy.AllowAnyOrigin()
+                    .WithMethods("GET", "HEAD")
+                    .AllowAnyHeader();
             });
         });
 

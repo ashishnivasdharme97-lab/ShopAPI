@@ -19,6 +19,7 @@ using ShopAPI.Controllers;
 using ShopAPI.Data;
 using ShopAPI.Middleware;
 using ShopAPI.Models;
+using ShopAPI.Services;
 
 namespace ShopAPI.Tests;
 
@@ -286,10 +287,10 @@ public sealed class ProductCatalogAndBulkProductTests
             var uploadedProduct = await db.Products.SingleAsync(
                 product => product.Id == secondProductId);
             Assert.StartsWith("images/", uploadedProduct.ProductImage);
-            uploadedImagePath = Path.GetFullPath(Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "wwwroot",
-                uploadedProduct.ProductImage.Replace('/', Path.DirectorySeparatorChar)));
+            var imageStorage = app.Services.GetRequiredService<ProductImageStorage>();
+            uploadedImagePath = Path.Combine(
+                imageStorage.RootPath,
+                Path.GetFileName(uploadedProduct.ProductImage));
             Assert.True(File.Exists(uploadedImagePath));
             Assert.Equal(1, uploadedProduct.StoreId);
         }
@@ -304,14 +305,20 @@ public sealed class ProductCatalogAndBulkProductTests
 
     private static async Task<WebApplication> CreateAppAsync(SqliteConnection connection)
     {
+        var imageStoragePath = Path.Combine(
+            Path.GetTempPath(),
+            "ShopAPI.ProductCatalogAndBulkProductTests",
+            Guid.NewGuid().ToString("N"));
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ProductCatalog:ImageBaseUrl"] = "https://shopapi-5amg.onrender.com/"
+            ["ProductCatalog:ImageBaseUrl"] = "https://shopapi-5amg.onrender.com/",
+            ["ProductImages:StoragePath"] = imageStoragePath
         });
         builder.Services.AddControllers()
             .AddApplicationPart(typeof(ProductController).Assembly);
+        builder.Services.AddSingleton<ProductImageStorage>();
         builder.Services.AddScoped<StoreContext>();
         builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
         builder.Services
@@ -322,6 +329,13 @@ public sealed class ProductCatalogAndBulkProductTests
         builder.Services.AddAuthorization();
 
         var app = builder.Build();
+        app.Lifetime.ApplicationStopped.Register(() =>
+        {
+            if (Directory.Exists(imageStoragePath))
+            {
+                Directory.Delete(imageStoragePath, recursive: true);
+            }
+        });
         app.UseRouting();
         app.UseStaticFiles(new StaticFileOptions
         {

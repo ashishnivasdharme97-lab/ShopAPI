@@ -851,14 +851,14 @@ namespace ShopAPI.Migrations
                         {
                             Id = 69,
                             EnglishName = "Coconut",
-                            ImagePath = "catalog/0069.jpg",
+                            ImagePath = "catalog/0069.svg",
                             MarathiName = "नारळ"
                         },
                         new
                         {
                             Id = 70,
                             EnglishName = "Honey",
-                            ImagePath = "catalog/0070.jpg",
+                            ImagePath = "catalog/0070.svg",
                             MarathiName = "मध"
                         },
                         new
@@ -879,7 +879,7 @@ namespace ShopAPI.Migrations
                         {
                             Id = 73,
                             EnglishName = "Ketchup",
-                            ImagePath = "catalog/0073.jpg",
+                            ImagePath = "catalog/0073.svg",
                             MarathiName = "टोमॅटो सॉस"
                         },
                         new

@@ -178,6 +178,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddScoped<StoreContext>();
 builder.Services.AddScoped<AuthTokenService>();
+builder.Services.AddSingleton<ProductImageStorage>();
+builder.Services.AddScoped<ProductImageRepairService>();
 
 var jwtSigningKey = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY");
 if (string.IsNullOrWhiteSpace(jwtSigningKey))
@@ -346,6 +348,10 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
     db.Database.Migrate();
+
+    var imageRepairService =
+        scope.ServiceProvider.GetRequiredService<ProductImageRepairService>();
+    await imageRepairService.RepairAsync();
 }
 // ========================================
 // TEMPORARY POSTGRESQL CONNECTION TEST
@@ -459,7 +465,25 @@ app.Use(async (context, next) =>
 // ========================================
 app.UseRouting();
 
-app.UseCors(FlutterWebCorsExtensions.PolicyName);
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/catalog") ||
+               context.Request.Path.StartsWithSegments("/images"),
+    imageBranch => imageBranch.UseCors(
+        FlutterWebCorsExtensions.PublicImageFilesPolicyName));
+
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/catalog") &&
+               !context.Request.Path.StartsWithSegments("/images"),
+    apiBranch => apiBranch.UseCors(FlutterWebCorsExtensions.PolicyName));
+
+var productImageStorage = app.Services.GetRequiredService<ProductImageStorage>();
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+        productImageStorage.RootPath),
+    RequestPath = "/images"
+});
 
 app.UseStaticFiles(new StaticFileOptions
 {
